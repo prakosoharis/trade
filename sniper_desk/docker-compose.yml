@@ -8,4 +8,21 @@ services:
     volumes:
       - ./data:/data                  # database (sinyal, jurnal, candle) tetap ada walau container dibuat ulang
       - ../:/import:ro                # file ekspor broker & kalender untuk mode replay (hanya dibaca)
+      - type: bind                    # file harga dari EA SniperFeed di MT5 (mode mt5)
+        source: "./mt5data/drive_c/Program Files/MetaTrader 5/MQL5/Files/feed"
+        target: /feed
+        read_only: true
+        bind:
+          create_host_path: true
+    restart: unless-stopped
+
+  # MT5 lewat Wine (hanya dinyalakan dengan: docker compose --profile mt5 up -d)
+  mt5:
+    profiles: ["mt5"]
+    build: ./mt5
+    container_name: sniper-mt5
+    ports:
+      - "127.0.0.1:${MT5_VNC_PORT:-6080}:6080"   # layar jarak jauh untuk login, hanya lewat terowongan SSH
+    volumes:
+      - ./mt5data:/wine               # instalasi MT5 + login tersimpan
     restart: unless-stopped

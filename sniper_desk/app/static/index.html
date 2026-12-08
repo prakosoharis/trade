@@ -59,9 +59,10 @@ function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'
   ${s.status==='aktif'&&!s.taken?`<button class="btn" style="margin-top:8px" onclick="takeIt(${s.id},${s.entry})">Saya masuk</button>`:''}
   ${s.taken?'<div class="note pos">Ditandai: Anda masuk</div>':''}</div>`;}
 async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p===null)return;await api(`/api/signal/${id}/taken`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({price:parseFloat(String(p).replace(',','.'))})});render();}
+const modeName=m=>({replay:'putar ulang data broker',oanda:'live OANDA',mt5:'live MT5 broker'}[m]||m);
 const R={};
 R.beranda=async()=>{const d=await api('/api/beranda');const s=d.state||{};
-  $('#sub').textContent=`${d.now_wib} WIB · mode ${d.mode==='replay'?'putar ulang data broker':'live OANDA'}${d.telegram?'':' · Telegram belum diatur'}`;
+  $('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}${d.telegram?'':' · Telegram belum diatur'}`;
   const ch=s.price!=null&&s.day_open!=null?s.price-s.day_open:null, rg=s.day_high!=null?s.day_high-s.day_low:null;
   const c=s.context||{};
   return `<div class="grid">
@@ -130,11 +131,11 @@ R.pengaturan=async()=>{const s=await api('/api/settings');
   <label>Jam tenang (WIB, contoh 00-05)</label><input id="squiet" value="${esc(s.quiet_hours)}">
   <div style="margin-top:10px"><button class="btn" onclick="saveSet()">Simpan</button></div>
   <div class="note">Risiko per kelas: LOW ${s.risk.LOW}%, MEDIUM ${s.risk.MEDIUM}%, HIGH ${s.risk.HIGH}%, VERY HIGH ${s.risk['VERY HIGH']}% modal.</div></div>
-  <div class="card"><div class="lbl">Sambungan</div><table><tr><td>Mode</td><td class="r val">${esc(s.mode)}</td></tr><tr><td>OANDA</td><td class="r val">${s.oanda?'terpasang':'belum (isi OANDA_TOKEN di .env)'}</td></tr>
+  <div class="card"><div class="lbl">Sambungan</div><table><tr><td>Mode</td><td class="r val">${esc(s.mode)}</td></tr><tr><td>MT5</td><td class="r val">${s.mt5?(s.mt5.connected?'tersambung':'tidak tersambung')+' · '+esc(s.mt5.server||'')+' · '+esc(s.mt5.gold||''):'belum ada data dari EA'}</td></tr><tr><td>OANDA</td><td class="r val">${s.oanda?'terpasang':'belum (isi OANDA_TOKEN di .env)'}</td></tr>
   <tr><td>Telegram</td><td class="r val">${s.telegram?'terpasang':'belum (isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di .env)'}</td></tr><tr><td>Order otomatis</td><td class="r val">tahap 4 (belum)</td></tr></table></div>`;};
 async function saveSet(){await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modal:$('#smodal').value,notify_max_class:$('#scls').value,quiet_hours:$('#squiet').value})});render();}
 async function render(){try{$('#main').innerHTML=await R[tab]();}catch(e){$('#main').innerHTML=`<div class="card neg">Gagal memuat: ${esc(e.message)}</div>`;}
-  if(tab!=='beranda'){api('/api/beranda').then(d=>$('#sub').textContent=`${d.now_wib} WIB · mode ${d.mode==='replay'?'putar ulang data broker':'live OANDA'}`)}}
+  if(tab!=='beranda'){api('/api/beranda').then(d=>$('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}`)}}
 nav();render();setInterval(()=>{if(tab==='beranda'||tab==='sinyal')render()},15000);
 </script>
 </body>

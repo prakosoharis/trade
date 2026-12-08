@@ -6,7 +6,7 @@ import time
 from . import config, db, notify
 from .engine.core import Ctx, Market
 from .engine.rules import detect, lot_for, track
-from .sources import oanda, public, replay
+from .sources import mt5file, oanda, public, replay
 
 log = logging.getLogger('worker')
 PAIRS = ['XAG_USD', 'EUR_USD', 'USD_JPY', 'GBP_USD', 'USD_CAD', 'USD_SEK', 'USD_CHF', 'SPX500_USD', 'USB02Y_USD', 'USB10Y_USD', 'WTICO_USD']
@@ -157,8 +157,13 @@ class Worker(threading.Thread):
             try:
                 if time.time() - self.public_at > 6 * 3600:
                     self.public_at = time.time(); public.refresh_all(); self.ctx = None
-                if config.MODE == 'oanda':
-                    self.fetch_oanda()
+                if config.MODE in ('oanda', 'mt5'):
+                    if config.MODE == 'oanda':
+                        self.fetch_oanda()
+                    else:
+                        mt5file.sync()
+                        if time.time() - self.xmkt_at > 300:
+                            self.xmkt_at = time.time(); mt5file.xmkt()
                     if time.time() - self.btc_at > 600:
                         self.btc_at = time.time()
                         try:
