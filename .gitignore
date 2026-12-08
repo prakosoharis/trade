@@ -14,3 +14,4 @@ PANDUAN-INSTALL.md
 __pycache__/
 .DS_Store
 .claude/
+!sniper_desk/mt5/SniperFeed.mq5
