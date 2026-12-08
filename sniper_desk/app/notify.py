@@ -1,0 +1,56 @@
+# Notifikasi Telegram. Tanpa token, pesan hanya dicatat ke log.
+import logging
+
+import requests
+
+from . import config, db
+from .engine.core import wib, wib_s
+from .engine.rules import px
+
+log = logging.getLogger('notify')
+
+
+def quiet_now(t):
+    q = db.setting('quiet_hours', config.QUIET_HOURS)
+    if not q or '-' not in q:
+        return False
+    a, b = [int(x) for x in q.split('-')]
+    h = wib(t).hour
+    return a <= h < b if a < b else (h >= a or h < b)
+
+
+def allowed(cls):
+    mx = db.setting('notify_max_class', config.NOTIFY_MAX_CLASS)
+    return config.CLASSES.index(cls) <= config.CLASSES.index(mx)
+
+
+def send(text):
+    if not (config.TG_TOKEN and config.TG_CHAT):
+        log.info('[telegram belum diatur] %s', text.replace('\n', ' | '))
+        return False
+    try:
+        r = requests.post(f'https://api.telegram.org/bot{config.TG_TOKEN}/sendMessage',
+                          json={'chat_id': config.TG_CHAT, 'text': text}, timeout=15)
+        return r.status_code == 200
+    except requests.RequestException as e:
+        log.warning('telegram gagal: %s', type(e).__name__)
+        return False
+
+
+def card_text(s, prefix=''):
+    tp = f'TP {px(s["tp"])}' if s['tp'] else 'tanpa TP'
+    lines = [f'{prefix}{s["kind"]} {"BELI" if s["side"] > 0 else "JUAL"} · {s["cls"]}',
+             f'Entry {px(s["entry"])} ({wib_s(s["t_entry"])} WIB)',
+             f'SL {px(s["sl"])} · {tp}',
+             f'Lot {s["lot"]:.2f} ({s["pct"]}% modal)',
+             f'Keluar: {s["exit_rule"]}',
+             f'Batas telat: {s["late"]}',
+             f'Kenapa: {s["why"]}',
+             f'Bukti: {s["proof"]}']
+    return '\n'.join(lines)
+
+
+def status_text(s, prefix=''):
+    r20 = (s['r'] or 0) * 20
+    return (f'{prefix}Update: {s["kind"]} {"BELI" if s["side"] > 0 else "JUAL"} {wib_s(s["t_entry"])} selesai ({s["status"]})\n'
+            f'Keluar {px(s["exit_px"])} · hasil {r20:+.1f} per $20 risiko')

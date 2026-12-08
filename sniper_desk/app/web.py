@@ -1,0 +1,150 @@
+# Dashboard web: 7 menu (Beranda, Sinyal, Chart, Data, Jurnal, Backtest, Pengaturan) + API JSON.
+import base64
+import os
+import secrets
+import time
+
+from fastapi import Body, FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+from . import backtest, config, db
+from .engine.core import nyoff, wib_s
+
+app = FastAPI(title='Sniper XAU Desk')
+STATIC = os.path.join(os.path.dirname(__file__), 'static')
+
+
+@app.middleware('http')
+async def auth(request: Request, call_next):
+    if config.DASH_PASSWORD:
+        h = request.headers.get('authorization', '')
+        ok = False
+        if h.startswith('Basic '):
+            try:
+                u, _, p = base64.b64decode(h[6:]).decode().partition(':')
+                ok = secrets.compare_digest(u, config.DASH_USER) and secrets.compare_digest(p, config.DASH_PASSWORD)
+            except Exception:
+                ok = False
+        if not ok:
+            return Response(status_code=401, headers={'WWW-Authenticate': 'Basic realm="Sniper XAU Desk"'})
+    return await call_next(request)
+
+
+def sig_dict(r):
+    d = dict(r)
+    d['side_w'] = 'BELI' if d['side'] > 0 else 'JUAL'
+    d['entry_wib'] = wib_s(d['t_entry'], '%a %d %b %H:%M')
+    d['exit_wib'] = wib_s(d['exit_t'], '%a %d %b %H:%M') if d['exit_t'] else None
+    d['r20'] = round(d['r'] * 20, 1) if d['r'] is not None else None
+    d['float20'] = round(d['float_r'] * 20, 1) if d['float_r'] is not None else None
+    return d
+
+
+@app.get('/')
+def index():
+    return FileResponse(os.path.join(STATIC, 'index.html'))
+
+
+@app.get('/api/beranda')
+def beranda():
+    st = db.kv_get('state', {}) or {}
+    act = db.conn().execute("SELECT * FROM signals WHERE status='aktif' AND source!='riwayat' ORDER BY t_entry DESC").fetchall()
+    now = st.get('now') or int(time.time() // 60)
+    cal = [dict(e, wib=wib_s(e['t'], '%a %d %b %H:%M')) for e in (db.kv_get('calendar', []) or []) if now - 60 <= e['t'] <= now + 36 * 60]
+    return dict(state=st, now_wib=wib_s(now, '%a %d %b %Y %H:%M'), active=[sig_dict(r) for r in act], calendar=cal,
+                mode=config.MODE, telegram=bool(config.TG_TOKEN and config.TG_CHAT), oanda=bool(config.OANDA_TOKEN))
+
+
+@app.get('/api/signals')
+def signals(status: str = '', limit: int = 100, riwayat: int = 0):
+    q = 'SELECT * FROM signals WHERE 1=1' + ('' if riwayat else " AND source!='riwayat'")
+    a = []
+    if status == 'aktif':
+        q += " AND status='aktif'"
+    elif status == 'selesai':
+        q += " AND status!='aktif'"
+    rows = db.conn().execute(q + ' ORDER BY t_entry DESC LIMIT ?', a + [limit]).fetchall()
+    return [sig_dict(r) for r in rows]
+
+
+@app.post('/api/signal/{sid}/taken')
+def taken(sid: int, body: dict = Body(default={})):
+    db.conn().execute('UPDATE signals SET taken=1, taken_px=? WHERE id=?', (body.get('price'), sid))
+    db.conn().commit()
+    return dict(ok=True)
+
+
+@app.get('/api/candles')
+def candles(tf: int = 60, n: int = 200):
+    st = db.kv_get('state', {}) or {}
+    now = st.get('now') or db.last_t('XAU', 'M1') or 0
+    span = min(n * tf, 160 * 1440)
+    rows = db.candles('XAU', 'M1', now - span, now)
+    out = {}
+    for r in rows:
+        b = (r['t'] + nyoff(r['t']) + 360) // 1440 if tf == 1440 else r['t'] // tf
+        x = out.get(b)
+        if x is None:
+            out[b] = [r['t'], r['o'], r['h'], r['l'], r['c']]
+        else:
+            x[2] = max(x[2], r['h']); x[3] = min(x[3], r['l']); x[4] = r['c']
+    bars = [dict(time=v[0] * 60 + 7 * 3600, open=v[1], high=v[2], low=v[3], close=v[4]) for v in out.values()][-n:]
+    t_from = bars[0]['time'] // 60 - 420 if bars else now
+    sigs = db.conn().execute("SELECT * FROM signals WHERE t_entry>=? AND source!='riwayat' ORDER BY t_entry", (t_from,)).fetchall()
+    return dict(bars=bars, signals=[sig_dict(r) for r in sigs], levels=st.get('levels', []))
+
+
+@app.get('/api/data')
+def data():
+    c = db.conn()
+    g = c.execute('SELECT * FROM gld ORDER BY date DESC LIMIT 21').fetchall()
+    y = c.execute('SELECT * FROM y2 ORDER BY date DESC LIMIT 61').fetchall()
+    gld = dict(date=g[0]['date'], tonnes=g[0]['tonnes'], ch20=round((g[0]['tonnes'] / g[20]['tonnes'] - 1) * 100, 2)) if len(g) > 20 and g[20]['tonnes'] else None
+    y2 = dict(date=y[0]['date'], val=y[0]['val'], ch60=round(y[0]['val'] - y[60]['val'], 2)) if len(y) > 60 else None
+    st = db.kv_get('state', {}) or {}
+    return dict(xmkt=db.kv_get('xmkt', {}), btc=db.kv_get('btc'), cot=db.kv_get('cot', []), calendar=db.kv_get('calendar', []),
+                gld=gld, y2=y2, context=st.get('context'), mode=config.MODE)
+
+
+@app.get('/api/jurnal')
+def jurnal(riwayat: int = 0):
+    q = "SELECT * FROM signals WHERE status!='aktif'" + ('' if riwayat else " AND source!='riwayat'")
+    rows = [sig_dict(r) for r in db.conn().execute(q + ' ORDER BY exit_t').fetchall()]
+    tr = [dict(r20=r['r20'] or 0, exit_t=r['exit_t'], kind=r['kind'], cls=r['cls']) for r in rows]
+    out = dict(all=backtest.stats(tr), progress=len(rows), target=100, rows=list(reversed(rows)))
+    for key in ('kind', 'cls'):
+        g = {}
+        for t in tr:
+            g.setdefault(t[key], []).append(t)
+        out[key] = {k: {x: v for x, v in backtest.stats(v).items() if x != 'curve'} for k, v in g.items()}
+    return out
+
+
+@app.post('/api/backtest')
+def run_backtest(body: dict = Body(default={})):
+    try:
+        return backtest.run(body.get('kinds'), body.get('start', '2024-07-01'), body.get('end') or None,
+                            body.get('max_class', 'VERY HIGH'), bool(body.get('baseline', True)))
+    except Exception as e:
+        return JSONResponse(dict(error=str(e)), status_code=500)
+
+
+@app.get('/api/settings')
+def get_settings():
+    s = db.kv_get('settings', {}) or {}
+    return dict(modal=s.get('modal', config.MODAL), notify_max_class=s.get('notify_max_class', config.NOTIFY_MAX_CLASS),
+                quiet_hours=s.get('quiet_hours', config.QUIET_HOURS), mode=config.MODE, oanda=bool(config.OANDA_TOKEN),
+                telegram=bool(config.TG_TOKEN and config.TG_CHAT), risk=config.RISK_PCT)
+
+
+@app.post('/api/settings')
+def set_settings(body: dict = Body(default={})):
+    s = db.kv_get('settings', {}) or {}
+    if 'modal' in body:
+        s['modal'] = float(body['modal'])
+    if body.get('notify_max_class') in config.CLASSES:
+        s['notify_max_class'] = body['notify_max_class']
+    if 'quiet_hours' in body:
+        s['quiet_hours'] = str(body['quiet_hours'])
+    db.kv_set('settings', s)
+    return get_settings()

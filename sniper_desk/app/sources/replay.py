@@ -1,0 +1,44 @@
+# Putar ulang data M1 broker (ekspor MT5 GOLDi) untuk mencoba aplikasi tanpa harga live.
+import calendar
+import logging
+import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from .. import config, db
+
+log = logging.getLogger('replay')
+SRV = ZoneInfo('Europe/Berlin')   # jam server broker di file ekspor (sama dengan mesin_uji/scripts/tk_common.py)
+
+
+def load_csv(path=None):
+    path = path or config.REPLAY_CSV
+    if db.last_t('XAU', 'M1') is not None:
+        return 0
+    if not os.path.exists(path):
+        log.warning('file replay tidak ditemukan: %s', path)
+        return 0
+    rows, offc = [], {}
+    with open(path) as f:
+        next(f)
+        for line in f:
+            p = line.rstrip('\n').split('\t')
+            y, mo, d = int(p[0][:4]), int(p[0][5:7]), int(p[0][8:10]); hh, mi = int(p[1][:2]), int(p[1][3:5])
+            key = (y, mo, d, hh)
+            off = offc.get(key)
+            if off is None:
+                off = int(datetime(y, mo, d, hh, 0, tzinfo=SRV).utcoffset().total_seconds() // 60); offc[key] = off
+            t = calendar.timegm((y, mo, d, hh, mi, 0)) // 60 - off
+            rows.append((t, float(p[2]), float(p[3]), float(p[4]), float(p[5]), int(p[6]), int(p[8]) / 100.0))
+            if len(rows) >= 50000:
+                db.put_candles('XAU', 'M1', rows); rows = []
+    if rows:
+        db.put_candles('XAU', 'M1', rows)
+    n = db.conn().execute("SELECT COUNT(*) n FROM candles WHERE sym='XAU'").fetchone()['n']
+    log.info('replay: %d candle M1 dimuat', n)
+    return n
+
+
+def start_minute():
+    d = datetime.strptime(config.REPLAY_START, '%Y-%m-%d')
+    return calendar.timegm(d.timetuple()) // 60

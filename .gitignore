@@ -1,0 +1,16 @@
+# rahasia & data pribadi: jangan pernah masuk repo
+.env
+**/.env
+ReportHistory-*.html
+GOLDi_M1_*.csv
+*.db
+*.pkl
+sniper_desk/data/
+# riset (berisi rujukan akun) dan file lain di luar aplikasi
+mesin_uji/
+*.pine
+*.mq5
+PANDUAN-INSTALL.md
+__pycache__/
+.DS_Store
+.claude/

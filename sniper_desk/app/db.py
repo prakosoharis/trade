@@ -1,0 +1,67 @@
+# Database SQLite: candle, sinyal, data pendukung, pengaturan. Satu koneksi per thread.
+import json
+import sqlite3
+import threading
+import time
+
+from . import config
+
+_local = threading.local()
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS candles (sym TEXT, tf TEXT, t INTEGER, o REAL, h REAL, l REAL, c REAL, v INTEGER, k REAL,
+  PRIMARY KEY (sym, tf, t));
+CREATE TABLE IF NOT EXISTS signals (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT UNIQUE, kind TEXT, side INTEGER, cls TEXT,
+  t_signal INTEGER, t_entry INTEGER, entry REAL, sl REAL, tp REAL, sl_dist REAL, t_end INTEGER, lot REAL, pct REAL,
+  why TEXT, proof TEXT, late TEXT, exit_rule TEXT, lamp TEXT, status TEXT, exit_t INTEGER, exit_px REAL, r REAL,
+  float_r REAL, source TEXT, notified INTEGER DEFAULT 0, taken INTEGER DEFAULT 0, taken_px REAL, created INTEGER);
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT, updated INTEGER);
+CREATE TABLE IF NOT EXISTS gld (date TEXT PRIMARY KEY, close REAL, tonnes REAL);
+CREATE TABLE IF NOT EXISTS y2 (date TEXT PRIMARY KEY, val REAL);
+CREATE TABLE IF NOT EXISTS events (t INTEGER, code TEXT, title TEXT, PRIMARY KEY (t, code));
+"""
+
+
+def conn():
+    c = getattr(_local, 'c', None)
+    if c is None:
+        c = sqlite3.connect(config.DB_PATH, timeout=30, check_same_thread=False)
+        c.row_factory = sqlite3.Row
+        c.execute('PRAGMA journal_mode=WAL')
+        c.executescript(SCHEMA)
+        _local.c = c
+    return c
+
+
+def kv_get(key, default=None):
+    r = conn().execute('SELECT value FROM kv WHERE key=?', (key,)).fetchone()
+    return json.loads(r['value']) if r else default
+
+
+def kv_set(key, value):
+    conn().execute('INSERT OR REPLACE INTO kv VALUES (?,?,?)', (key, json.dumps(value), int(time.time())))
+    conn().commit()
+
+
+def setting(key, default):
+    s = kv_get('settings', {}) or {}
+    return s.get(key, default)
+
+
+def candles(sym, tf, t_from=None, t_to=None):
+    q, a = 'SELECT t,o,h,l,c,v,k FROM candles WHERE sym=? AND tf=?', [sym, tf]
+    if t_from is not None:
+        q += ' AND t>=?'; a.append(t_from)
+    if t_to is not None:
+        q += ' AND t<=?'; a.append(t_to)
+    return conn().execute(q + ' ORDER BY t', a).fetchall()
+
+
+def put_candles(sym, tf, rows):
+    conn().executemany('INSERT OR REPLACE INTO candles VALUES (?,?,?,?,?,?,?,?,?)', [(sym, tf) + tuple(r) for r in rows])
+    conn().commit()
+
+
+def last_t(sym, tf):
+    r = conn().execute('SELECT MAX(t) m FROM candles WHERE sym=? AND tf=?', (sym, tf)).fetchone()
+    return r['m']

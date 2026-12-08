@@ -1,0 +1,11 @@
+services:
+  desk:
+    build: .
+    container_name: sniper-xau-desk
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data                  # database (sinyal, jurnal, candle) tetap ada walau container dibuat ulang
+      - ../:/import:ro                # file ekspor broker & kalender untuk mode replay (hanya dibaca)
+    restart: unless-stopped
