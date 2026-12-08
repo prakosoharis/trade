@@ -4,7 +4,7 @@ services:
     container_name: sniper-xau-desk
     env_file: .env
     ports:
-      - "8080:8080"
+      - "${HOST_PORT:-8080}:8080"         # port di komputer/server; ubah lewat HOST_PORT di .env
     volumes:
       - ./data:/data                  # database (sinyal, jurnal, candle) tetap ada walau container dibuat ulang
       - ../:/import:ro                # file ekspor broker & kalender untuk mode replay (hanya dibaca)
