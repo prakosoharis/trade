@@ -1,0 +1,134 @@
+//+------------------------------------------------------------------+
+//|                                               SniperFeedWeb.mq5  |
+//| Mengirim candle tertutup ke aplikasi Sniper XAU Desk lewat HTTPS. |
+//| HANYA MEMBACA HARGA: tidak ada fungsi order.                     |
+//| Syarat: Tools > Options > Expert Advisors > centang              |
+//| "Allow WebRequest for listed URL" dan tambahkan alamat server.   |
+//+------------------------------------------------------------------+
+#property copyright   "Sniper XAU Desk"
+#property version     "1.00"
+#property description "Pengirim harga untuk Sniper XAU Desk. Tidak pernah menempatkan order."
+
+input string InpUrl      = "https://trade.deluwang.online/api/feed"; // alamat penerima di server
+input string InpToken    = "";       // kunci rahasia (sama dengan FEED_TOKEN di server)
+input int    InpSeconds  = 10;       // jeda kirim (detik)
+input int    InpHistDays = 90;       // riwayat M1 emas yang dikirim saat EA mulai (hari)
+
+string Bases[] = {"XAUUSD", "XAGUSD", "EURUSD", "USDJPY", "GBPUSD", "USDCAD", "USDSEK", "USDCHF"};
+string Names[];
+bool   HistDone = false;
+
+string FindSymbol(const string base)
+  {
+   if(SymbolSelect(base, true))
+      return base;
+   int total = SymbolsTotal(false);
+   for(int i = 0; i < total; i++)
+     {
+      string s = SymbolName(i, false);
+      if(StringFind(s, base) == 0 && SymbolSelect(s, true))
+         return s;
+     }
+   return "";
+  }
+
+long ServerOffset()
+  {
+   long d = (long)(TimeTradeServer() - TimeGMT());
+   return (long)MathRound(d / 1800.0) * 1800;
+  }
+
+// candle tertutup -> "[[t,o,h,l,c,v,biaya],...]" (t = detik UTC)
+string RatesJson(const string sym, ENUM_TIMEFRAMES tf, int start, int count, long off)
+  {
+   MqlRates r[];
+   int n = CopyRates(sym, tf, start, count, r);
+   if(n <= 0)
+      return "[]";
+   double pt = SymbolInfoDouble(sym, SYMBOL_POINT);
+   string s = "[";
+   for(int i = 0; i < n; i++)
+     {
+      if(i > 0)
+         s += ",";
+      s += StringFormat("[%I64d,%.5f,%.5f,%.5f,%.5f,%I64d,%.5f]", (long)r[i].time - off, r[i].open, r[i].high, r[i].low, r[i].close,
+                        r[i].tick_volume, r[i].spread * pt);
+     }
+   return s + "]";
+  }
+
+bool Post(const string json)
+  {
+   char data[], res[];
+   string rh;
+   StringToCharArray(json, data, 0, StringLen(json), CP_UTF8);
+   string headers = "Content-Type: application/json\r\nX-Feed-Token: " + InpToken + "\r\n";
+   ResetLastError();
+   int code = WebRequest("POST", InpUrl, headers, 20000, data, res, rh);
+   if(code != 200)
+     {
+      Print("SniperFeedWeb: kirim gagal, kode ", code, " error ", GetLastError(),
+            code == -1 ? " (tambahkan alamat di Tools > Options > Expert Advisors > Allow WebRequest)" : "");
+      return false;
+     }
+   return true;
+  }
+
+int OnInit()
+  {
+   if(InpToken == "")
+     {
+      Print("SniperFeedWeb: isi InpToken dulu");
+      return(INIT_PARAMETERS_INCORRECT);
+     }
+   ArrayResize(Names, ArraySize(Bases));
+   EventSetTimer(InpSeconds);
+   return(INIT_SUCCEEDED);
+  }
+
+void OnDeinit(const int reason)
+  {
+   EventKillTimer();
+  }
+
+void OnTimer()
+  {
+   for(int i = 0; i < ArraySize(Bases); i++)
+      if(Names[i] == "")
+         Names[i] = FindSymbol(Bases[i]);
+   if(Names[0] == "")
+      return;
+   long off = ServerOffset();
+   // riwayat sekali saat mulai, dipotong 5000 candle per kiriman
+   if(!HistDone)
+     {
+      int total = InpHistDays * 1440;
+      bool ok = true;
+      for(int start = total; start > 200 && ok; start -= 5000)
+         ok = Post("{\"gold\":" + RatesJson(Names[0], PERIOD_M1, start - 5000 + 1 > 1 ? start - 5000 + 1 : 1, 5000, off) + "}");
+      string oh = "";
+      for(int i = 1; i < ArraySize(Bases); i++)
+         if(Names[i] != "")
+           {
+            if(oh != "")
+               oh += ",";
+            oh += "\"" + Bases[i] + "\":" + RatesJson(Names[i], PERIOD_H1, 1, 2000, off);   // H1 untuk SMT dan antarpasar
+           }
+      if(ok && oh != "")
+         ok = Post("{\"others\":{" + oh + "}}");
+      HistDone = ok;
+     }
+   string others = "";
+   for(int i = 1; i < ArraySize(Bases); i++)
+      if(Names[i] != "")
+        {
+         if(others != "")
+            others += ",";
+         others += "\"" + Bases[i] + "\":" + RatesJson(Names[i], PERIOD_H1, 1, 3, off);
+        }
+   string status = StringFormat("{\"connected\":%s,\"server\":\"%s\",\"gold\":\"%s\",\"offset\":%I64d,\"utc\":%I64d}",
+                                TerminalInfoInteger(TERMINAL_CONNECTED) ? "true" : "false", AccountInfoString(ACCOUNT_SERVER),
+                                Names[0], off, (long)TimeGMT());
+   Post("{\"gold\":" + RatesJson(Names[0], PERIOD_M1, 1, 200, off) + ",\"others\":{" + others + "},\"status\":" + status + "}");
+  }
+//+------------------------------------------------------------------+

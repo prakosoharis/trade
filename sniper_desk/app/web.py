@@ -16,6 +16,12 @@ STATIC = os.path.join(os.path.dirname(__file__), 'static')
 
 @app.middleware('http')
 async def auth(request: Request, call_next):
+    if request.url.path == '/api/feed':
+        # EA di VPS Windows: masuk dengan kunci rahasia FEED_TOKEN, bukan kata sandi dashboard
+        tok = request.headers.get('x-feed-token', '')
+        if not (config.FEED_TOKEN and secrets.compare_digest(tok, config.FEED_TOKEN)):
+            return Response(status_code=401)
+        return await call_next(request)
     if config.DASH_PASSWORD:
         h = request.headers.get('authorization', '')
         ok = False
@@ -127,6 +133,25 @@ def run_backtest(body: dict = Body(default={})):
                             body.get('max_class', 'VERY HIGH'), bool(body.get('baseline', True)))
     except Exception as e:
         return JSONResponse(dict(error=str(e)), status_code=500)
+
+
+@app.post('/api/feed')
+def feed(body: dict = Body(default={})):
+    """Candle tertutup dari EA SniperFeedWeb. Waktu dalam detik UTC: gold = M1 emas, others = H1 pasar lain."""
+    from .sources.mt5file import OTHERS
+
+    def rows(xs):
+        return [(int(r[0]) // 60, float(r[1]), float(r[2]), float(r[3]), float(r[4]), int(r[5]), float(r[6])) for r in xs if len(r) >= 7]
+    n = 0
+    if body.get('gold'):
+        g = rows(body['gold']); db.put_candles('XAU', 'M1', g); n = len(g)
+    for base, xs in (body.get('others') or {}).items():
+        sym = OTHERS.get(base + '_H1')
+        if sym and xs:
+            db.put_candles(sym, 'H1', rows(xs))
+    if body.get('status'):
+        db.kv_set('mt5', dict(body['status'], received=int(time.time())))
+    return dict(ok=True, gold=n)
 
 
 @app.get('/api/settings')

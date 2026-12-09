@@ -27,6 +27,7 @@ REPLAY_START = env('REPLAY_START', '2026-11-02')
 REPLAY_SPEED = int(env('REPLAY_SPEED', '60'))     # menit pasar per detik nyata
 EVENT_FILES = [p for p in env('EVENT_FILES', '/import/konsensus_ff_US.csv,/import/kalender_US.csv').split(',') if p]
 
+FEED_TOKEN = env('FEED_TOKEN')                     # kunci rahasia EA SniperFeedWeb di VPS Windows
 DASH_USER = env('DASH_USER', 'haris')
 DASH_PASSWORD = env('DASH_PASSWORD')
 PORT = int(env('PORT', '8080'))
