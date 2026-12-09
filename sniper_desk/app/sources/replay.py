@@ -11,6 +11,20 @@ log = logging.getLogger('replay')
 SRV = ZoneInfo('Europe/Berlin')   # jam server broker di file ekspor (sama dengan mesin_uji/scripts/tk_common.py)
 
 
+_soff = {}
+
+
+def server_to_utc(m):
+    """Menit jam server broker (dihitung seolah UTC) -> menit UTC sebenarnya."""
+    h = m // 60
+    off = _soff.get(h)
+    if off is None:
+        dt = datetime.utcfromtimestamp(h * 3600)
+        off = int(datetime(dt.year, dt.month, dt.day, dt.hour, tzinfo=SRV).utcoffset().total_seconds() // 60)
+        _soff[h] = off
+    return m - off
+
+
 def parse_csv(path):
     """Baris file ekspor MT5 -> (t menit UTC, o, h, l, c, tick volume, biaya)."""
     offc = {}

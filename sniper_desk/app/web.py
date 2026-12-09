@@ -139,9 +139,15 @@ def run_backtest(body: dict = Body(default={})):
 def feed(body: dict = Body(default={})):
     """Candle tertutup dari EA SniperFeedWeb. Waktu dalam detik UTC: gold = M1 emas, others = H1 pasar lain."""
     from .sources.mt5file import OTHERS
+    from .sources.replay import server_to_utc
+    # EA mengurangi selisih jam server SAAT INI dari semua candle; candle musim panas Eropa jadi meleset 1 jam.
+    # Kembalikan ke jam server, lalu ubah ke UTC dengan aturan jam server broker (sama dengan file ekspor).
+    st = body.get('status') or db.kv_get('mt5') or {}
+    off_min = int(st.get('offset', 3600)) // 60
 
     def rows(xs):
-        return [(int(r[0]) // 60, float(r[1]), float(r[2]), float(r[3]), float(r[4]), int(r[5]), float(r[6])) for r in xs if len(r) >= 7]
+        return [(server_to_utc(int(r[0]) // 60 + off_min), float(r[1]), float(r[2]), float(r[3]), float(r[4]), int(r[5]), float(r[6]))
+                for r in xs if len(r) >= 7]
     n = 0
     if body.get('gold'):
         g = rows(body['gold']); db.put_candles('XAU', 'M1', g); n = len(g)
