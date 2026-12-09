@@ -23,6 +23,7 @@ main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
 .hijau{color:var(--good)}.kuning{color:var(--warn)}.merah{color:var(--bad)}
 .pos{color:var(--good)}.neg{color:var(--bad)}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--quiet);font-weight:500}
+.tt td,.tt th{padding:9px 12px}.tt td:first-child,.tt th:first-child{padding-left:0}.tt td.r,.tt th.r{padding-right:0}.scroll{overflow-x:auto}
 td.r,th.r{text-align:right}
 .sig h3{margin:0 0 6px;font-size:15px}.sig .row{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
@@ -101,7 +102,7 @@ R.data=async()=>{const d=await api('/api/data');const x=d.xmkt||{};
   <tr><td>Saklar Fed</td><td class="r val">${d.context?.fed_keras==null?'–':d.context.fed_keras?'keras':'tidak keras'}</td></tr>
   <tr><td>COT spekulan (net % OI)</td><td class="r val">${d.cot?.[0]?esc(d.cot[0].net_pct)+'% ('+esc(d.cot[0].date)+')':'–'}</td></tr></table></div></div>
   <div class="card"><div class="lbl">Jadwal rilis AS minggu ini</div><table>${(d.calendar||[]).map(e=>`<tr><td>${new Date((e.t*60+25200)*1000).toISOString().slice(5,16).replace('T',' ')}</td><td>${esc(e.title)}</td><td class="r">${esc(e.forecast||'')}</td><td class="r">${esc(e.actual||'')}</td></tr>`).join('')||'<tr><td class="muted">belum ada</td></tr>'}</table></div>`;};
-const KN={'POLA GANDA':'Pola ganda · Puncak/lembah kembar','P1':'P1 · Tembus high kemarin','B1':'B1 · Beli pagi','T1':'T1 · Swing tembus 55 hari','SMT':'SMT · Emas vs perak tidak kompak'};
+const KN={'POLA GANDA':'Pola ganda · Double top / double bottom','P1':'P1 · PDH breakout','B1':'B1 · Time-based long Asia–Eropa','T1':'T1 · Turtle breakout 55/20','SMT':'SMT · SMT divergence emas–perak'};
 const kn=k=>KN[k]||k;
 let openKind=null;
 function openStrat(k){openKind=k;tab='strategi';try{localStorage.setItem('tab',tab)}catch(e){};nav();render();}
@@ -113,7 +114,7 @@ R.strategi=async()=>{const d=await api('/api/strategies');
   const bt=d.backtest?`Angka hasil diambil dari backtest tersimpan terakhir (${esc(d.backtest.created)} WIB); perbarui di menu Backtest.`:'Belum ada backtest tersimpan; jalankan di menu Backtest.';
   return `<div class="note" style="margin-bottom:8px">Klik strategi untuk penjelasannya. ${bt}</div>`+d.items.map(s=>{const r=s.result;
   return `<details class="card" data-k="${esc(s.kind)}"><summary style="cursor:pointer"><b>${esc(s.label)}</b> <span class="lbl">· ${esc(s.gaya)} · ${esc(s.arah)}</span>${r?`<div class="note">${r.n} trade · menang ${r.win}% · total <span class="${r.total>=0?'pos':'neg'}">${sg(r.total)}</span> per $20 · untung/rugi ${r.pf??'–'} · turun terdalam ${r.dd}</div>`:'<div class="note">Belum ada hasil backtest untuk strategi ini.</div>'}</summary>
-  <div style="margin-top:8px"><p><b>Bayangkan:</b> ${esc(s.bayangkan)}</p><p><b>Kapan masuk:</b> ${esc(s.masuk)}</p><p><b>SL:</b> ${esc(s.sl)}</p><p><b>Keluar:</b> ${esc(s.keluar)}</p><p><b>Kapan bagus:</b> ${esc(s.kapan)}</p><p><b>Catatan:</b> ${esc(s.catatan)}</p><p class="lbl">Chart: ${esc(s.chart)}</p></div></details>`}).join('');};
+  <div style="margin-top:8px"><p><b>Istilah umum:</b> ${esc(s.istilah)}</p><p><b>Bayangkan:</b> ${esc(s.bayangkan)}</p><p><b>Kapan masuk:</b> ${esc(s.masuk)}</p><p><b>SL:</b> ${esc(s.sl)}</p><p><b>Keluar:</b> ${esc(s.keluar)}</p><p><b>Kapan bagus:</b> ${esc(s.kapan)}</p><p><b>Catatan:</b> ${esc(s.catatan)}</p><p class="lbl">Chart: ${esc(s.chart)}</p></div></details>`}).join('');};
 R.jurnal=async()=>{const d=await api('/api/jurnal');const a=d.all||{};curve('#eq',a.curve);
   return `<div class="card"><div class="lbl">Bukti kertas</div><div class="big">${d.progress} dari ${d.target}</div><div class="note">Total ${sg(a.total)} per $20 risiko · menang ${a.win??'–'}% · turun terdalam ${a.dd??'–'}</div><div id="eq"></div></div>
   <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per kelas</div>${statTable(d.cls)}</div>
@@ -142,7 +143,7 @@ function renderBt(d){const a=d.all||{};curve('#bteq',a.curve);const pr=d.params|
   <div class="card"><div class="lbl">2024–25 vs 2026 (lolos bila positif di keduanya dan di atas acak)</div>${statTable(d.period)}</div>
   <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per kelas</div>${statTable(d.cls)}</div>
   <div class="card"><div class="lbl">Per bulan</div>${statTable(d.month)}</div>
-  <div class="card"><div class="lbl">Trade (terbaru dulu)</div><table><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Kelas</th><th>Keluar</th><th class="r">per $20</th></tr>${(d.trades||[]).map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(kn(t.kind))} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div>`;}
+  <div class="card"><div class="lbl">Trade (terbaru dulu)</div><div class="scroll"><table class="tt"><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Kelas</th><th>Keluar</th><th class="r">per $20</th></tr>${(d.trades||[]).map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(kn(t.kind))} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div></div>`;}
 R.pengaturan=async()=>{const s=await api('/api/settings');
   return `<div class="card"><label>Modal (USD)</label><input id="smodal" type="number" value="${esc(s.modal)}">
   <label>Kirim notifikasi sampai kelas</label><select id="scls">${['LOW','MEDIUM','HIGH','VERY HIGH'].map(c=>`<option ${c===s.notify_max_class?'selected':''}>${c}</option>`).join('')}</select>
