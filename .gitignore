@@ -16,3 +16,4 @@ __pycache__/
 .claude/
 !sniper_desk/mt5/SniperFeed.mq5
 !sniper_desk/mt5/SniperFeedWeb.mq5
+!sniper_desk/mt5/pasang-ea.ps1
