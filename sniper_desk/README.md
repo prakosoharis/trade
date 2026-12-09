@@ -49,3 +49,18 @@ app/worker.py         putaran latar: harga -> aturan -> kartu -> status -> Teleg
 app/backtest.py       backtest dengan mesin yang sama
 app/web.py            API dashboard;  app/static/index.html  tampilan 7 menu
 ```
+
+## Server (deploy)
+
+Alur setiap perubahan: ubah di repo → commit → push ke GitHub → `git pull` di server → bangun ulang container.
+
+```
+ssh root@13.140.147.40
+cd /var/www/sniper-xau && git pull
+cd sniper_desk && docker compose up -d --build desk
+```
+
+- Folder: `/var/www/sniper-xau`, container `sniper-xau-desk` di `127.0.0.1:8188`, `.env` hanya ada di server (kunci rahasia).
+- Nginx: salinan konfigurasi ada di `deploy/nginx-trade-deluwang.conf`; di server dipasang di `/etc/nginx/sites-available/trade-deluwang.conf`
+  (ubah di repo dulu, salin ke server, `nginx -t`, lalu `systemctl reload nginx`). Layanan lain di server tidak boleh disentuh.
+- Harga live: EA `mt5/SniperFeedWeb.mq5` di VPS Windows (pasang dengan `mt5/pasang-ea.ps1`) mengirim ke `/api/feed` dengan `FEED_TOKEN`.
