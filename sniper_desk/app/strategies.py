@@ -1,0 +1,46 @@
+# Nama dan penjelasan strategi dalam bahasa sehari-hari (menu Strategi dan label di semua layar).
+STRATEGIES = [
+    dict(kind='POLA GANDA', name='Pola ganda', tag='Puncak/lembah kembar',
+         gaya='Intraday', chart='H1', arah='Beli atau jual',
+         bayangkan='Bola memantul dua kali di plafon yang sama tingginya, lalu jatuh menembus lantai.',
+         masuk='Ada dua puncak di chart 1 jam yang tingginya hampir sama (beda kurang dari seperempat gerak per jam) dan berjarak 5 sampai 40 jam. '
+               'Lembah di antara keduanya disebut leher. Begitu candle 1 jam menutup di bawah leher: jual. Kebalikannya untuk beli (dua lembah, tembus ke atas).',
+         sl='1,5 kali gerak normal per jam.', keluar='TP 3 kali jarak SL (risiko $1 dibayar $3), atau ditutup paling lama 12 jam.',
+         kapan='Bagus bila searah arah besar 3 bulan: +$7,3 per trade per $20 risiko (196 trade). Melawan arah besar justru rugi kecil.',
+         catatan='Lebih sering kena SL daripada TP, tapi sekali kena TP untungnya tiga kali lipat rugi. Jangan ditutup lebih awal karena takut.'),
+    dict(kind='P1', name='P1', tag='Tembus high kemarin',
+         gaya='Intraday', chart='M15 (dibaca dari H1)', arah='Beli',
+         bayangkan='Pagar setinggi harga tertinggi kemarin. Kalau hari ini harga berhasil melompatinya, pembeli biasanya masih mendorong sampai besok.',
+         masuk='Hari ini dibuka di bawah harga tertinggi kemarin, lalu ada candle 15 menit yang menutup di atasnya: beli di awal candle berikutnya. '
+               'Satu posisi P1 sekaligus; dilewati di hari NFP, CPI, FOMC.',
+         sl='Setengah gerak harian rata-rata (14 hari).', keluar='Tanpa TP, ditutup 24 jam sesudah masuk.',
+         kapan='+$7,9 per trade saat arah besar naik dan Fed tidak keras, +$6,9 saat arah besar turun. Saat Fed keras dan arah besar naik: sekitar $0.',
+         catatan='Rata-rata untung 1,3 kali rata-rata rugi. Posisi bisa sempat untung besar lalu ditutup rugi karena tanpa TP; ikuti jam keluarnya.'),
+    dict(kind='B1', name='B1', tag='Beli pagi',
+         gaya='Intraday', chart='Waktu (tanpa pola)', arah='Beli',
+         bayangkan='Naik bus pagi yang rutenya searah angin: kalau angin mendorong dari belakang, perjalanan lebih mudah.',
+         masuk='Beli setiap hari pukul 06:05 WIB, saat pasar emas buka lagi sesudah jeda harian.',
+         sl='Setengah gerak harian rata-rata.', keluar='Tanpa TP, ditutup pukul 20:00 WIB (08:00 New York), sebelum sesi Amerika ramai.',
+         kapan='Hanya bagus saat arah besar 3 bulan naik dan Fed tidak keras: +$3,2 per trade (410 trade). Di luar itu sekitar $0, jadi kelasnya VERY HIGH.',
+         catatan='Paling sering muncul (hampir tiap hari). Lewati saat arah besar turun atau Fed keras.'),
+    dict(kind='T1', name='T1', tag='Swing tembus 55 hari',
+         gaya='Swing', chart='D1', arah='Beli',
+         bayangkan='Ombak besar: jarang datang, tapi sekali datang bisa dibawa berminggu-minggu.',
+         masuk='Candle harian menutup di atas harga penutupan tertinggi 55 hari terakhir: beli.',
+         sl='2 kali gerak harian rata-rata 20 hari.', keluar='Saat candle harian menutup di bawah harga penutupan terendah 20 hari terakhir.',
+         kapan='Data 22 tahun: rata-rata +1,05 kali risiko per trade (+$21 per $20), sekitar 3 kali setahun.',
+         catatan='Sangat jarang. Posisi bisa berjalan berminggu-minggu; perhatikan biaya inap di broker.'),
+    dict(kind='SMT', name='SMT', tag='Emas vs perak tidak kompak',
+         gaya='Intraday', chart='H1 emas + perak', arah='Beli atau jual',
+         bayangkan='Saudara kembar yang biasanya jalan bareng. Kalau emas mencetak puncak baru tapi perak tidak ikut, dorongannya patut dicurigai.',
+         masuk='Emas mencetak puncak (atau lembah) 1 jam yang baru, sedangkan perak di jam yang sama tidak: jual (atau beli) di candle ketiga sesudahnya.',
+         sl='1,5 kali gerak normal per jam.', keluar='TP 3 kali jarak SL, atau ditutup paling lama 12 jam.',
+         kapan='Bagus bila searah arah besar dan Fed tidak keras: +$5,5 per trade (127 trade).',
+         catatan='Butuh harga perak dari MT5; backtest SMT baru mencakup periode sejak EA mengirim data perak.'),
+]
+BY_KIND = {s['kind']: s for s in STRATEGIES}
+
+
+def label(kind):
+    s = BY_KIND.get(kind)
+    return f"{s['name']} · {s['tag']}" if s else kind

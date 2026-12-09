@@ -1,5 +1,6 @@
 # Dashboard web: 7 menu (Beranda, Sinyal, Chart, Data, Jurnal, Backtest, Pengaturan) + API JSON.
 import base64
+import json
 import os
 import secrets
 import time
@@ -128,11 +129,39 @@ def jurnal(riwayat: int = 0):
 
 @app.post('/api/backtest')
 def run_backtest(body: dict = Body(default={})):
+    """Jalankan backtest dan simpan hasilnya (tombol Jalankan / Perbarui sampai hari ini)."""
     try:
-        return backtest.run(body.get('kinds'), body.get('start', '2024-07-01'), body.get('end') or None,
-                            body.get('max_class', 'VERY HIGH'), bool(body.get('baseline', True)))
+        return backtest.run_and_save(body.get('kinds'), body.get('start', '2024-07-01'), body.get('end') or None,
+                                     body.get('max_class', 'VERY HIGH'))
     except Exception as e:
         return JSONResponse(dict(error=str(e)), status_code=500)
+
+
+@app.get('/api/backtests')
+def list_backtests(limit: int = 30):
+    rows = db.conn().execute('SELECT id, created, params, summary FROM backtests ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
+    return [dict(id=r['id'], created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M'), params=json.loads(r['params']),
+                 summary=json.loads(r['summary'])) for r in rows]
+
+
+@app.get('/api/backtests/{bid}')
+def get_backtest(bid: int):
+    r = db.conn().execute('SELECT * FROM backtests WHERE id=?', (bid,)).fetchone()
+    if not r:
+        return JSONResponse(dict(error='tidak ada'), status_code=404)
+    out = json.loads(r['result'])
+    out.update(id=r['id'], params=json.loads(r['params']), created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M'))
+    return out
+
+
+@app.get('/api/strategies')
+def strategies():
+    """Penjelasan strategi + hasil per strategi dari backtest tersimpan terakhir."""
+    from .strategies import STRATEGIES
+    r = db.conn().execute('SELECT id, created, result FROM backtests ORDER BY id DESC LIMIT 1').fetchone()
+    last = json.loads(r['result']).get('kind', {}) if r else {}
+    return dict(items=[dict(s, label=f"{s['name']} · {s['tag']}", result=last.get(s['kind'])) for s in STRATEGIES],
+                backtest=dict(id=r['id'], created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M')) if r else None)
 
 
 @app.post('/api/feed')

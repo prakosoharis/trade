@@ -44,7 +44,7 @@ def run(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH', baselin
         trades.append(dict(kind=s['kind'], side=s['side'], cls=s['cls'], t_entry=s['t_entry'], entry=round(s['entry'], 2),
                            exit_t=res['exit_t'], exit_px=res['exit_px'], status=res['status'], r20=round(res['r'] * 20, 2),
                            when=wib_s(s['t_entry'], '%Y-%m-%d %H:%M')))
-    out = dict(all=stats(trades), smt_note=None if silver else 'SMT butuh data perak H1 (mode OANDA); belum ada di database')
+    out = dict(all=stats(trades), smt_note=None if silver else 'SMT butuh data perak H1 dari MT5; periode ini belum punya data perak')
     for key, f in (('kind', lambda t: t['kind']), ('cls', lambda t: t['cls']),
                    ('period', lambda t: '2026' if wib_s(t['t_entry'], '%Y') >= '2026' else '2024-25'),
                    ('month', lambda t: wib_s(t['exit_t'], '%Y-%m'))):
@@ -71,4 +71,24 @@ def run(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH', baselin
                 base.append(r['r'] * 20)
         out['baseline'] = dict(n=len(base), avg=round(sum(base) / len(base), 2) if base else None)
     out['trades'] = sorted(trades, key=lambda t: t['t_entry'], reverse=True)[:500]
+    out['data_end'] = wib_s(m.T[-1], '%Y-%m-%d %H:%M')
+    return out
+
+
+def run_and_save(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH'):
+    """Jalankan backtest lalu simpan hasilnya supaya bisa dibuka lagi tanpa menghitung ulang."""
+    import json
+    import time
+    out = run(kinds, start, end, max_class)
+    if 'error' in out:
+        return out
+    params = dict(kinds=sorted(kinds or ['POLA GANDA', 'SMT', 'P1', 'B1', 'T1']), start=start, end=end, max_class=max_class)
+    a = out['all']
+    summary = dict(n=a.get('n'), total=a.get('total'), avg=a.get('avg'), pf=a.get('pf'), dd=a.get('dd'), data_end=out['data_end'])
+    c = db.conn()
+    cur = c.execute('INSERT INTO backtests (created, params, summary, result) VALUES (?,?,?,?)',
+                    (int(time.time()), json.dumps(params), json.dumps(summary), json.dumps(out)))
+    c.commit()
+    out['id'] = cur.lastrowid
+    out['params'] = params
     return out

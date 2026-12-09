@@ -37,7 +37,7 @@ label{display:block;margin:8px 0 4px;color:var(--quiet);font-size:12px}
 <nav id="nav"></nav>
 <main id="main"></main>
 <script>
-const TABS=[['beranda','Beranda'],['sinyal','Sinyal'],['chart','Chart'],['data','Data pendukung'],['jurnal','Jurnal'],['backtest','Backtest'],['pengaturan','Pengaturan']];
+const TABS=[['beranda','Beranda'],['sinyal','Sinyal'],['strategi','Strategi'],['chart','Chart'],['data','Data pendukung'],['jurnal','Jurnal'],['backtest','Backtest'],['pengaturan','Pengaturan']];
 let tab=(()=>{try{return localStorage.getItem('tab')||'beranda'}catch(e){return 'beranda'}})();
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -48,7 +48,7 @@ const api=(u,o)=>fetch(u,o).then(r=>r.json());
 function nav(){ $('#nav').innerHTML=TABS.map(([k,v])=>`<button class="${k===tab?'on':''}" data-k="${k}">${v}</button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;try{localStorage.setItem('tab',tab)}catch(e){};nav();render()});}
 function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'pos':'neg'}">berjalan ${sg(s.float20)} per $20</span>`:`<span class="${s.r20>=0?'pos':'neg'}">${esc(s.status)} ${sg(s.r20)} per $20</span>`;
-  return `<div class="card sig"><h3>${esc(s.kind)} ${esc(s.side_w)} ${cls(s.cls)} <span class="lbl">${esc(s.source==='replay'?'replay':'')}</span></h3>
+  return `<div class="card sig"><h3>${esc(kn(s.kind))} ${esc(s.side_w)} ${cls(s.cls)} <span class="lbl">${esc(s.source==='replay'?'replay':'')}</span></h3>
   <div class="row"><span class="lbl">Masuk</span><span class="val">${px(s.entry)} · ${esc(s.entry_wib)} WIB</span></div>
   <div class="row"><span class="lbl">SL / TP</span><span class="val">${px(s.sl)} / ${s.tp?px(s.tp):'tanpa TP'}</span></div>
   <div class="row"><span class="lbl">Lot</span><span class="val">${Number(s.lot).toFixed(2)} (${esc(s.pct)}% modal)</span></div>
@@ -101,30 +101,48 @@ R.data=async()=>{const d=await api('/api/data');const x=d.xmkt||{};
   <tr><td>Saklar Fed</td><td class="r val">${d.context?.fed_keras==null?'–':d.context.fed_keras?'keras':'tidak keras'}</td></tr>
   <tr><td>COT spekulan (net % OI)</td><td class="r val">${d.cot?.[0]?esc(d.cot[0].net_pct)+'% ('+esc(d.cot[0].date)+')':'–'}</td></tr></table></div></div>
   <div class="card"><div class="lbl">Jadwal rilis AS minggu ini</div><table>${(d.calendar||[]).map(e=>`<tr><td>${new Date((e.t*60+25200)*1000).toISOString().slice(5,16).replace('T',' ')}</td><td>${esc(e.title)}</td><td class="r">${esc(e.forecast||'')}</td><td class="r">${esc(e.actual||'')}</td></tr>`).join('')||'<tr><td class="muted">belum ada</td></tr>'}</table></div>`;};
-function statTable(o){return `<table><tr><th></th><th class="r">trade</th><th class="r">menang</th><th class="r">total per $20</th><th class="r">untung/rugi</th><th class="r">turun terdalam</th></tr>${Object.entries(o||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${v.win??'–'}%</td><td class="r ${v.total>=0?'pos':'neg'}">${sg(v.total)}</td><td class="r">${v.pf??'–'}</td><td class="r">${v.dd??'–'}</td></tr>`).join('')}</table>`;}
+const KN={'POLA GANDA':'Pola ganda · Puncak/lembah kembar','P1':'P1 · Tembus high kemarin','B1':'B1 · Beli pagi','T1':'T1 · Swing tembus 55 hari','SMT':'SMT · Emas vs perak tidak kompak'};
+const kn=k=>KN[k]||k;
+let openKind=null;
+function openStrat(k){openKind=k;tab='strategi';try{localStorage.setItem('tab',tab)}catch(e){};nav();render();}
+function statTable(o,lab){return `<table><tr><th></th><th class="r">trade</th><th class="r">menang</th><th class="r">total per $20</th><th class="r">untung/rugi</th><th class="r">turun terdalam</th></tr>${Object.entries(o||{}).map(([k,v])=>`<tr><td>${lab?`<a href="#" style="color:var(--accent)" onclick="openStrat('${esc(k)}');return false">${esc(kn(k))}</a>`:esc(k)}</td><td class="r">${v.n}</td><td class="r">${v.win??'–'}%</td><td class="r ${v.total>=0?'pos':'neg'}">${sg(v.total)}</td><td class="r">${v.pf??'–'}</td><td class="r">${v.dd??'–'}</td></tr>`).join('')}</table>${lab?'<div class="note">Klik nama strategi untuk penjelasannya.</div>':''}`;}
 function curve(id,pts){setTimeout(()=>{const el=$(id);if(!el||!pts||!pts.length)return;el.innerHTML='';const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'transparent'},textColor:'#888'},grid:{vertLines:{visible:false},horzLines:{color:'rgba(128,128,128,.2)'}}});
   const s=c.addLineSeries({color:'#2f6fd6',lineWidth:2});const seen={};s.setData(pts.map(([t,v])=>({time:t*60+25200,value:v})).filter(p=>!seen[p.time]&&(seen[p.time]=1)));c.timeScale().fitContent();},0);}
+R.strategi=async()=>{const d=await api('/api/strategies');
+  setTimeout(()=>{if(openKind){const el=document.querySelector(`details[data-k="${openKind}"]`);if(el){el.open=true;el.scrollIntoView({block:'start'})}openKind=null}},0);
+  const bt=d.backtest?`Angka hasil diambil dari backtest tersimpan terakhir (${esc(d.backtest.created)} WIB); perbarui di menu Backtest.`:'Belum ada backtest tersimpan; jalankan di menu Backtest.';
+  return `<div class="note" style="margin-bottom:8px">Klik strategi untuk penjelasannya. ${bt}</div>`+d.items.map(s=>{const r=s.result;
+  return `<details class="card" data-k="${esc(s.kind)}"><summary style="cursor:pointer"><b>${esc(s.label)}</b> <span class="lbl">· ${esc(s.gaya)} · ${esc(s.arah)}</span>${r?`<div class="note">${r.n} trade · menang ${r.win}% · total <span class="${r.total>=0?'pos':'neg'}">${sg(r.total)}</span> per $20 · untung/rugi ${r.pf??'–'} · turun terdalam ${r.dd}</div>`:'<div class="note">Belum ada hasil backtest untuk strategi ini.</div>'}</summary>
+  <div style="margin-top:8px"><p><b>Bayangkan:</b> ${esc(s.bayangkan)}</p><p><b>Kapan masuk:</b> ${esc(s.masuk)}</p><p><b>SL:</b> ${esc(s.sl)}</p><p><b>Keluar:</b> ${esc(s.keluar)}</p><p><b>Kapan bagus:</b> ${esc(s.kapan)}</p><p><b>Catatan:</b> ${esc(s.catatan)}</p><p class="lbl">Chart: ${esc(s.chart)}</p></div></details>`}).join('');};
 R.jurnal=async()=>{const d=await api('/api/jurnal');const a=d.all||{};curve('#eq',a.curve);
   return `<div class="card"><div class="lbl">Bukti kertas</div><div class="big">${d.progress} dari ${d.target}</div><div class="note">Total ${sg(a.total)} per $20 risiko · menang ${a.win??'–'}% · turun terdalam ${a.dd??'–'}</div><div id="eq"></div></div>
-  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind)}</div><div class="card"><div class="lbl">Per kelas</div>${statTable(d.cls)}</div>
-  <div class="card"><div class="lbl">Daftar sinyal selesai</div><table><tr><th>Masuk</th><th>Sinyal</th><th>Kelas</th><th class="r">Hasil per $20</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.entry_wib)}</td><td>${esc(r.kind)} ${esc(r.side_w)}</td><td>${cls(r.cls)}</td><td class="r ${r.r20>=0?'pos':'neg'}">${sg(r.r20)}</td></tr>`).join('')}</table></div>`;};
-R.backtest=async()=>`<div class="card"><div class="lbl">Pilih strategi dan periode</div>
-  <div>${['POLA GANDA','SMT','P1','B1','T1'].map(k=>`<label style="display:inline-block;margin-right:10px;color:var(--ink)"><input type="checkbox" class="bk" value="${k}" checked> ${k}</label>`).join('')}</div>
-  <div class="grid"><div><label>Mulai</label><input type="date" id="bs" value="2024-07-01"></div><div><label>Sampai</label><input type="date" id="be"></div>
+  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per kelas</div>${statTable(d.cls)}</div>
+  <div class="card"><div class="lbl">Daftar sinyal selesai</div><table><tr><th>Masuk</th><th>Sinyal</th><th>Kelas</th><th class="r">Hasil per $20</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.entry_wib)}</td><td>${esc(kn(r.kind))} ${esc(r.side_w)}</td><td>${cls(r.cls)}</td><td class="r ${r.r20>=0?'pos':'neg'}">${sg(r.r20)}</td></tr>`).join('')}</table></div>`;};
+let btParams=null;
+R.backtest=async()=>{const list=await api('/api/backtests');setTimeout(()=>{if(list.length)showBt(list[0].id)},0);
+  return `<div class="card"><div class="lbl">Hasil backtest tersimpan</div>${list.length?`<select id="btsel" onchange="showBt(this.value)" style="max-width:100%">${list.map(b=>`<option value="${b.id}">${esc(b.created)} WIB · ${esc(b.params.start)} s/d ${esc(b.params.end||'hari ini')} · ${sg(b.summary.total)} per $20</option>`).join('')}</select>
+  <div style="margin-top:8px"><button class="btn" id="btupd" onclick="refreshBt()">Perbarui sampai hari ini</button></div>`:'<div class="muted">Belum ada. Jalankan dengan pilihan di bawah.</div>'}
+  <div class="note">Hasil disimpan di database, jadi bisa dibuka lagi kapan saja. "Perbarui" menjalankan ulang pilihan yang sedang dibuka sampai data terbaru, lalu menyimpannya sebagai hasil baru.</div></div>
+  <details class="card"${list.length?'':' open'}><summary style="cursor:pointer"><b>Jalankan dengan pilihan baru</b></summary>
+  <div style="margin-top:8px">${['POLA GANDA','SMT','P1','B1','T1'].map(k=>`<label style="display:block;margin:4px 0;color:var(--ink)"><input type="checkbox" class="bk" value="${k}" checked> ${esc(kn(k))}</label>`).join('')}</div>
+  <div class="grid"><div><label>Mulai</label><input type="date" id="bs" value="2024-07-10"></div><div><label>Sampai (kosong = hari ini)</label><input type="date" id="be"></div>
   <div><label>Kelas paling berisiko yang diikutkan</label><select id="bc"><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option selected>VERY HIGH</option></select></div></div>
-  <button class="btn" style="margin-top:10px" onclick="runBt()">Jalankan backtest</button><div class="note">Memakai mesin yang sama dengan sinyal live. Satu kali jalan bisa 20–60 detik.</div></div><div id="btout"></div>`;
-async function runBt(){$('#btout').innerHTML='<div class="card muted">Menjalankan…</div>';
-  const kinds=[...document.querySelectorAll('.bk:checked')].map(x=>x.value);
-  const d=await api('/api/backtest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kinds,start:$('#bs').value,end:$('#be').value||null,max_class:$('#bc').value})});
+  <button class="btn" style="margin-top:10px" onclick="runBt()">Jalankan dan simpan</button><div class="note">Memakai mesin yang sama dengan sinyal live. Satu kali jalan bisa 20–60 detik.</div></details><div id="btout"></div>`;};
+async function refreshBt(){if(btParams)runBt(Object.assign({},btParams,{end:null}));}
+async function runBt(p){if(!p)p={kinds:[...document.querySelectorAll('.bk:checked')].map(x=>x.value),start:$('#bs').value,end:$('#be').value||null,max_class:$('#bc').value};
+  $('#btout').innerHTML='<div class="card muted">Menjalankan backtest… (20–60 detik)</div>';
+  const d=await api('/api/backtest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
   if(d.error){$('#btout').innerHTML=`<div class="card neg">${esc(d.error)}</div>`;return;}
-  const a=d.all||{};curve('#bteq',a.curve);
-  $('#btout').innerHTML=`<div class="card"><div class="lbl">Hasil</div><div class="big ${a.total>=0?'pos':'neg'}">${sg(a.total)} per $20 risiko</div>
+  render();}
+async function showBt(id){$('#btout').innerHTML='<div class="card muted">Memuat…</div>';const d=await api('/api/backtests/'+id);if(d.error){$('#btout').innerHTML=`<div class="card neg">${esc(d.error)}</div>`;return;}btParams=d.params;renderBt(d);}
+function renderBt(d){const a=d.all||{};curve('#bteq',a.curve);const pr=d.params||{};
+  $('#btout').innerHTML=`<div class="card"><div class="lbl">Hasil · dibuat ${esc(d.created)} WIB · periode ${esc(pr.start)} s/d ${esc(pr.end||d.data_end||'hari ini')} · kelas sampai ${esc(pr.max_class)}</div><div class="big ${a.total>=0?'pos':'neg'}">${sg(a.total)} per $20 risiko</div>
   <div class="note">${a.n} trade · menang ${a.win}% · rata-rata ${sg(a.avg)} · untung/rugi ${a.pf??'–'} · turun terdalam ${a.dd}${d.baseline?` · masuk acak di jam dan arah yang sama: rata-rata ${sg(d.baseline.avg)}`:''}</div>
   ${d.smt_note?`<div class="note">${esc(d.smt_note)}</div>`:''}<div id="bteq"></div></div>
   <div class="card"><div class="lbl">2024–25 vs 2026 (lolos bila positif di keduanya dan di atas acak)</div>${statTable(d.period)}</div>
-  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind)}</div><div class="card"><div class="lbl">Per kelas</div>${statTable(d.cls)}</div>
+  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per kelas</div>${statTable(d.cls)}</div>
   <div class="card"><div class="lbl">Per bulan</div>${statTable(d.month)}</div>
-  <div class="card"><div class="lbl">Trade (terbaru dulu)</div><table><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Kelas</th><th>Keluar</th><th class="r">per $20</th></tr>${d.trades.map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(t.kind)} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div>`;}
+  <div class="card"><div class="lbl">Trade (terbaru dulu)</div><table><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Kelas</th><th>Keluar</th><th class="r">per $20</th></tr>${(d.trades||[]).map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(kn(t.kind))} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div>`;}
 R.pengaturan=async()=>{const s=await api('/api/settings');
   return `<div class="card"><label>Modal (USD)</label><input id="smodal" type="number" value="${esc(s.modal)}">
   <label>Kirim notifikasi sampai kelas</label><select id="scls">${['LOW','MEDIUM','HIGH','VERY HIGH'].map(c=>`<option ${c===s.notify_max_class?'selected':''}>${c}</option>`).join('')}</select>

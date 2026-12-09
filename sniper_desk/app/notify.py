@@ -6,6 +6,7 @@ import requests
 from . import config, db
 from .engine.core import wib, wib_s
 from .engine.rules import px
+from .strategies import label
 
 log = logging.getLogger('notify')
 
@@ -39,7 +40,7 @@ def send(text):
 
 def card_text(s, prefix=''):
     tp = f'TP {px(s["tp"])}' if s['tp'] else 'tanpa TP'
-    lines = [f'{prefix}{s["kind"]} {"BELI" if s["side"] > 0 else "JUAL"} · {s["cls"]}',
+    lines = [f'{prefix}{label(s["kind"])} {"BELI" if s["side"] > 0 else "JUAL"} · {s["cls"]}',
              f'Entry {px(s["entry"])} ({wib_s(s["t_entry"])} WIB)',
              f'SL {px(s["sl"])} · {tp}',
              f'Lot {s["lot"]:.2f} ({s["pct"]}% modal)',
@@ -52,5 +53,5 @@ def card_text(s, prefix=''):
 
 def status_text(s, prefix=''):
     r20 = (s['r'] or 0) * 20
-    return (f'{prefix}Update: {s["kind"]} {"BELI" if s["side"] > 0 else "JUAL"} {wib_s(s["t_entry"])} selesai ({s["status"]})\n'
+    return (f'{prefix}Update: {label(s["kind"])} {"BELI" if s["side"] > 0 else "JUAL"} {wib_s(s["t_entry"])} selesai ({s["status"]})\n'
             f'Keluar {px(s["exit_px"])} · hasil {r20:+.1f} per $20 risiko')
