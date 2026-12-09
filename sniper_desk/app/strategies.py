@@ -29,7 +29,7 @@ STRATEGIES = [
          bayangkan='Naik bus pagi yang rutenya searah angin: kalau angin mendorong dari belakang, perjalanan lebih mudah.',
          masuk='Beli setiap hari pukul 06:05 WIB, saat pasar emas buka lagi sesudah jeda harian.',
          sl='Setengah gerak harian rata-rata.', keluar='Tanpa TP, ditutup pukul 20:00 WIB (08:00 New York), sebelum sesi Amerika ramai.',
-         kapan='Hanya bagus saat arah besar 3 bulan naik dan Fed tidak keras: +$3,2 per trade (410 trade). Di luar itu sekitar $0, jadi kelasnya D (lot terkecil).',
+         kapan='Hanya bagus saat arah besar 3 bulan naik dan Fed tidak keras: +$3,2 per trade (410 trade). Di luar itu sekitar $0, jadi risikonya diperkecil ke 0,25% modal.',
          catatan='Paling sering muncul (hampir tiap hari). Lewati saat arah besar turun atau Fed keras.'),
     dict(kind='T1', name='T1', tag='Turtle breakout 55/20',
          istilah='Turtle Trading System 2 / Donchian channel breakout: beli saat close di atas Donchian 55 hari, keluar saat close di bawah Donchian 20 hari, '

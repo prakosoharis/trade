@@ -221,8 +221,7 @@ def get_settings():
     s = db.kv_get('settings', {}) or {}
     return dict(modal=s.get('modal', config.MODAL), notify_max_class=s.get('notify_max_class', config.NOTIFY_MAX_CLASS),
                 quiet_hours=s.get('quiet_hours', config.QUIET_HOURS), mode=config.MODE, oanda=bool(config.OANDA_TOKEN),
-                telegram=bool(config.TG_TOKEN and config.TG_CHAT), risk=config.RISK_PCT, names=config.CLASS_NAME,
-                mt5=db.kv_get('mt5'))
+                telegram=bool(config.TG_TOKEN and config.TG_CHAT), risk=config.RISK_PCT, mt5=db.kv_get('mt5'))
 
 
 @app.post('/api/settings')

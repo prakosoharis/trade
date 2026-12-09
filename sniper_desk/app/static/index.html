@@ -45,8 +45,10 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const px=v=>v==null?'–':Number(v).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
 const sg=v=>v==null?'–':(v>0?'+':'')+Number(v).toLocaleString('id-ID',{maximumFractionDigits:1});
-const CN={'LOW':'A','MEDIUM':'B','HIGH':'C','VERY HIGH':'D'},CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Object.keys(CN);
-const cls=c=>c?`<span class="pill ${esc(c.split(' ')[0])}" title="kode ${esc(c)}">${esc(CN[c]||c)} · ${esc(CP[c]||'')}</span>`:'–';
+// Besar risiko tiap sinyal (persen modal). Kode di database tetap LOW..VERY HIGH.
+const CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Object.keys(CP);
+const MX={'LOW':'Hanya risiko 1%','MEDIUM':'Risiko 1% dan 0,75%','HIGH':'Risiko 1% sampai 0,5%','VERY HIGH':'Semua sinyal (risiko 1% sampai 0,25%)'};
+const cls=c=>c?`<span class="pill ${esc(c.split(' ')[0])}">Risiko ${esc(CP[c]||c)}</span>`:'–';
 const api=(u,o)=>fetch(u,o).then(r=>r.json());
 function nav(){ $('#nav').innerHTML=TABS.map(([k,v])=>`<button class="${k===tab?'on':''}" data-k="${k}">${v}</button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;try{localStorage.setItem('tab',tab)}catch(e){};nav();render()});}
@@ -54,7 +56,7 @@ function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'
   return `<div class="card sig"><h3>${esc(kn(s.kind))} ${esc(s.side_w)} ${cls(s.cls)} <span class="lbl">${esc(s.source==='replay'?'replay':'')}</span></h3>
   <div class="row"><span class="lbl">Masuk</span><span class="val">${px(s.entry)} · ${esc(s.entry_wib)} WIB</span></div>
   <div class="row"><span class="lbl">SL / TP</span><span class="val">${px(s.sl)} / ${s.tp?px(s.tp):'tanpa TP'}</span></div>
-  <div class="row"><span class="lbl">Lot</span><span class="val">${Number(s.lot).toFixed(2)} (${esc(s.pct)}% modal)</span></div>
+  <div class="row"><span class="lbl">Lot</span><span class="val">${Number(s.lot).toFixed(2)} (risiko ${esc(String(s.pct).replace('.',','))}% modal)</span></div>
   <div class="row"><span class="lbl">Keluar</span><span>${esc(s.exit_rule)}</span></div>
   <div class="row"><span class="lbl">Batas telat</span><span>${esc(s.late)}</span></div>
   <div class="row"><span class="lbl">Status</span>${res}</div>
@@ -73,7 +75,7 @@ R.beranda=async()=>{const d=await api('/api/beranda');const s=d.state||{};
   <div class="card"><div class="lbl">Lampu keyakinan</div><div class="val">Beli <span class="${esc(s.lamps?.beli)}">${esc(s.lamps?.beli||'–')}</span> · Jual <span class="${esc(s.lamps?.jual)}">${esc(s.lamps?.jual||'–')}</span></div>
    <div class="note">Arah besar ${esc(c.arah_besar||'?')}, Fed ${c.fed_keras==null?'?':c.fed_keras?'keras':'tidak keras'}, ETF ${esc(c.etf||'?')}${c.etf_ch!=null?` (${sg(c.etf_ch)}%)`:''}</div></div>
   <div class="card"><div class="lbl">Dorongan 4 jam</div><div class="val ${s.push4>=0?'pos':'neg'}">${s.push4>=0?'Naik':'Turun'} ${px(Math.abs(s.push4||0))}</div>
-   <div class="note">Scalp beli ${cls(s.scalp?.beli)} · jual ${cls(s.scalp?.jual)}${s.event_today?` · hari ${esc(s.event_today)} (+1 kelas)`:''}</div></div>
+   <div class="note">Scalp beli ${cls(s.scalp?.beli)} · jual ${cls(s.scalp?.jual)}${s.event_today?` · hari ${esc(s.event_today)} (risiko diperkecil satu tingkat)`:''}</div></div>
   <div class="card"><div class="lbl">Ruang gerak hari ini</div><div class="val">${px(rg)} dari normal ${px(s.atr_day)}</div><div class="note">${rg!=null&&s.atr_day?Math.round(100*rg/s.atr_day)+'% terpakai':''}</div></div></div>
   <h3>Sinyal aktif</h3>${d.active.length?d.active.map(sigCard).join(''):'<div class="card muted">Belum ada sinyal aktif.</div>'}
   <h3>Jadwal 36 jam ke depan</h3><div class="card">${d.calendar.length?'<table>'+d.calendar.map(e=>`<tr><td>${esc(e.wib)}</td><td>${esc(e.title)}</td><td class="r">${esc(e.impact==='High'?'besar':'sedang')}</td></tr>`).join('')+'</table>':'<span class="muted">Tidak ada rilis besar.</span>'}</div>`;};
@@ -87,7 +89,7 @@ async function drawChart(){const d=await api(`/api/candles?tf=${chartTf}&n=${cha
   const ch=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'transparent'},textColor:dark?'#ccc':'#333'},grid:{vertLines:{color:dark?'#2a2a27':'#eee'},horzLines:{color:dark?'#2a2a27':'#eee'}},timeScale:{timeVisible:true}});
   const s=ch.addCandlestickSeries({upColor:'#1f8a4c',downColor:'#c4372c',borderVisible:false,wickUpColor:'#1f8a4c',wickDownColor:'#c4372c'});s.setData(d.bars);
   (d.levels||[]).forEach(l=>s.createPriceLine({price:l.price,color:l.kind==='atap'?'#999':'#1f8a4c',lineStyle:2,lineWidth:1,title:l.kind}));
-  const tfs=chartTf*60, mk=d.signals.map(x=>({time:Math.floor((x.t_entry*60+25200)/tfs)*tfs,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#2f6fd6':'#c4372c',shape:x.side>0?'arrowUp':'arrowDown',text:x.kind}));
+  const tfs=chartTf*60, mk=d.signals.map(x=>({time:Math.floor((x.t_entry*60+25200)/tfs)*tfs,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#2f6fd6':'#c4372c',shape:x.side>0?'arrowUp':'arrowDown',text:kn(x.kind)}));
   const bt=new Set(d.bars.map(b=>b.time)); s.setMarkers(mk.filter(m=>bt.has(m.time)).sort((a,b)=>a.time-b.time));
   const last=d.signals.filter(x=>x.status==='aktif').slice(-1)[0];
   if(last){s.createPriceLine({price:last.entry,color:'#2f6fd6',lineStyle:2,title:'entry'});s.createPriceLine({price:last.sl,color:'#c4372c',lineStyle:2,title:'SL'});if(last.tp)s.createPriceLine({price:last.tp,color:'#1f8a4c',lineStyle:2,title:'TP'});}
@@ -112,23 +114,24 @@ const STAT_HEAD='<tr><th></th><th class="r">trade</th><th class="r">menang</th><
 function statRows(o,lab){return Object.entries(o||{}).map(([k,v])=>`<tr><td>${lab?`<a href="#" style="color:var(--accent)" onclick="openStrat('${esc(k)}');return false">${esc(kn(k))}</a>`:esc(k)}</td><td class="r">${v.n}</td><td class="r">${v.win??'–'}%</td><td class="r ${v.total>=0?'pos':'neg'}">${sg(v.total)}</td><td class="r">${v.pf??'–'}</td><td class="r">${v.dd??'–'}</td></tr>`);}
 function statTable(o,lab){return `<table>${STAT_HEAD}${statRows(o,lab).join('')}</table>${lab?'<div class="note">Klik nama strategi untuk penjelasannya.</div>':''}`;}
 const KORDER=['POLA GANDA','SMT','P1','B1','T1'];
-function matrix(kc,byCls){if(!kc)return '<div class="note">Hasil lama: tabel strategi × kelas muncul sesudah "Perbarui sampai hari ini".</div>';
+function matrix(kc,byCls){if(!kc)return '<div class="note">Hasil lama: tabel strategi × besar risiko muncul sesudah "Perbarui sampai hari ini".</div>';
   const cell=v=>v?`<td class="r"><span class="val ${v.avg>=0?'pos':'neg'}">${sg(v.avg)}</span><div class="lbl">${v.n} trade</div></td>`:'<td class="r muted">–</td>';
   const ks=KORDER.filter(k=>kc[k]).concat(Object.keys(kc).filter(k=>!KORDER.includes(k)));
   return `<div class="scroll"><table class="tt"><tr><th>Strategi</th>${CLS.map(c=>`<th class="r">${cls(c)}</th>`).join('')}</tr>
   ${ks.map(k=>`<tr><td><a href="#" style="color:var(--accent)" onclick="openStrat('${esc(k)}');return false">${esc(kn(k))}</a></td>${CLS.map(c=>cell(kc[k][c])).join('')}</tr>`).join('')}
   ${byCls?`<tr><td><b>Semua strategi</b></td>${CLS.map(c=>cell(byCls[c])).join('')}</tr>`:''}</table></div>
-  <div class="note">Cara baca: angka besar = rata-rata hasil satu trade bila risikonya $20; angka kecil = jumlah trade. Kelas A paling yakin (lot penuh), D paling ragu (lot seperempat). Dasar kelas: menu Strategi, bagian "Kelas A–D".</div>`;}
-const KELAS_INFO=`<details class="card" data-k="kelas"><summary style="cursor:pointer"><b>Kelas A–D: dari mana asalnya</b> <span class="lbl">· menentukan besar lot</span></summary><div style="margin-top:8px">
-  <p>Kelas menunjukkan <b>seberapa ragu</b> kita pada satu sinyal, bukan seberapa bagus polanya. Makin ragu, makin kecil lot. Nilainya dijumlah dari dua skor:</p>
-  <p><b>1. Skor bukti (0–2)</b>, dari hasil backtest strategi itu di kondisi pasar saat ini. 0 = terbukti untung di kondisi ini, 1 = terbukti tapi lemah, 2 = tidak terbukti di kondisi ini.<br>
-  Pola ganda: searah arah besar 3 bulan 0, melawan 2. SMT: searah dan Fed tidak keras 0, lainnya 2. P1: arah besar naik dan Fed tidak keras 0, naik tapi Fed keras 2, arah besar turun 1. B1: arah besar naik dan Fed tidak keras 0, lainnya 2. T1: selalu 1.</p>
+  <div class="note">Cara baca: kolom = besar risiko yang diberikan aplikasi untuk sinyal itu (1% = paling meyakinkan, 0,25% = paling meragukan). Angka besar = rata-rata hasil satu trade, dihitung seolah semua trade berisiko $20 supaya bisa dibandingkan; angka kecil = jumlah trade. Dasar besar risiko: menu Strategi, bagian paling atas.</div>`;}
+const KELAS_INFO=`<details class="card" data-k="kelas"><summary style="cursor:pointer"><b>Besar risiko tiap sinyal (1% sampai 0,25% modal): dari mana asalnya</b></summary><div style="margin-top:8px">
+  <p>Tiap sinyal diberi besar risiko 1%, 0,75%, 0,5%, atau 0,25% modal. Makin <b>ragu</b> kita pada sinyal itu, makin kecil risikonya, jadi lot-nya makin kecil. Keraguan dihitung dari dua skor yang dijumlah:</p>
+  <p><b>1. Skor bukti (0–2)</b>, dari hasil backtest strategi itu di kondisi pasar saat ini. 0 = terbukti untung di kondisi ini, 1 = terbukti tapi lemah, 2 = tidak terbukti di kondisi ini.</p>
+  <ul style="margin:0 0 10px;padding-left:20px"><li><b>${kn('POLA GANDA')}</b>: searah arah besar 3 bulan 0, melawan 2.</li><li><b>${kn('SMT')}</b>: searah dan Fed tidak keras 0, lainnya 2.</li>
+  <li><b>${kn('P1')}</b>: arah besar naik dan Fed tidak keras 0, naik tapi Fed keras 2, arah besar turun 1.</li><li><b>${kn('B1')}</b>: arah besar naik dan Fed tidak keras 0, lainnya 2.</li><li><b>${kn('T1')}</b>: selalu 1.</li></ul>
   <p><b>2. Skor lampu (0–2)</b>. Hijau 0 = arah besar 3 bulan dan arus ETF emas sama-sama searah sinyal. Merah 2 = keduanya melawan. Kuning 1 = selain itu.</p>
-  <table class="tt"><tr><th>Jumlah skor</th><th>Kelas</th><th class="r">Risiko per trade</th><th class="r">Modal $2.000</th></tr>
-  <tr><td>0</td><td>${cls('LOW')}</td><td class="r">1% modal</td><td class="r">$20</td></tr><tr><td>1</td><td>${cls('MEDIUM')}</td><td class="r">0,75%</td><td class="r">$15</td></tr>
-  <tr><td>2</td><td>${cls('HIGH')}</td><td class="r">0,5%</td><td class="r">$10</td></tr><tr><td>3–4, atau ±15 menit dari rilis besar</td><td>${cls('VERY HIGH')}</td><td class="r">0,25%</td><td class="r">$5</td></tr></table>
-  <p><b>Contoh B1 (beli pagi).</b> Arah besar naik, Fed tidak keras, ETF masuk: bukti 0 + lampu hijau 0 = kelas A, risiko $20. Arah besar turun: bukti 2 + lampu kuning/merah 1–2 = kelas D, risiko hanya $5.</p>
-  <p class="note">Backtest membenarkan urutannya: rata-rata per trade A paling besar, D hampir nol. Kode lama di database tetap LOW, MEDIUM, HIGH, VERY HIGH (A, B, C, D).</p></div></details>`;
+  <table class="tt"><tr><th>Jumlah skor</th><th>Besar risiko</th><th class="r">Modal $2.000</th></tr>
+  <tr><td>0 (paling yakin)</td><td>${cls('LOW')}</td><td class="r">$20</td></tr><tr><td>1</td><td>${cls('MEDIUM')}</td><td class="r">$15</td></tr>
+  <tr><td>2</td><td>${cls('HIGH')}</td><td class="r">$10</td></tr><tr><td>3–4, atau ±15 menit dari rilis besar</td><td>${cls('VERY HIGH')}</td><td class="r">$5</td></tr></table>
+  <p><b>Contoh ${kn('B1')}.</b> Arah besar naik, Fed tidak keras, ETF masuk: bukti 0 + lampu hijau 0 = risiko 1%, yaitu $20. Arah besar turun: bukti 2 + lampu kuning/merah 1–2 = risiko 0,25%, hanya $5.</p>
+  <p class="note">Backtest membenarkan urutannya: rata-rata per trade paling besar di risiko 1% dan hampir nol di risiko 0,25%.</p></div></details>`;
 const PG={};
 function pagedTable(id,head,rows,per){PG[id]={head,rows,per,p:0};return `<div id="${id}"></div>`;}
 function drawPage(id){const g=PG[id],el=$('#'+id);if(!g||!el)return;const n=Math.max(1,Math.ceil(g.rows.length/g.per));g.p=Math.min(Math.max(g.p,0),n-1);
@@ -143,8 +146,8 @@ R.strategi=async()=>{const d=await api('/api/strategies');
   <div style="margin-top:8px"><p><b>Istilah umum:</b> ${esc(s.istilah)}</p><p><b>Bayangkan:</b> ${esc(s.bayangkan)}</p><p><b>Kapan masuk:</b> ${esc(s.masuk)}</p><p><b>SL:</b> ${esc(s.sl)}</p><p><b>Keluar:</b> ${esc(s.keluar)}</p><p><b>Kapan bagus:</b> ${esc(s.kapan)}</p><p><b>Catatan:</b> ${esc(s.catatan)}</p><p class="lbl">Chart: ${esc(s.chart)}</p></div></details>`}).join('');};
 R.jurnal=async()=>{const d=await api('/api/jurnal');const a=d.all||{};curve('#eq',a.curve);setTimeout(()=>drawPage('pgJurnal'),0);
   return `<div class="card"><div class="lbl">Bukti kertas</div><div class="big">${d.progress} dari ${d.target}</div><div class="note">Total ${sg(a.total)} per $20 risiko · menang ${a.win??'–'}% · turun terdalam ${a.dd??'–'}</div><div id="eq"></div></div>
-  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan kelas</div>${matrix(d.kind_cls,d.cls)}</div>
-  <div class="card"><div class="lbl">Daftar sinyal selesai</div>${pagedTable('pgJurnal','<tr><th>Masuk</th><th>Sinyal</th><th>Kelas</th><th class="r">Hasil per $20</th></tr>',d.rows.map(r=>`<tr><td>${esc(r.entry_wib)}</td><td>${esc(kn(r.kind))} ${esc(r.side_w)}</td><td>${cls(r.cls)}</td><td class="r ${r.r20>=0?'pos':'neg'}">${sg(r.r20)}</td></tr>`),15)}</div>`;};
+  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan besar risiko</div>${matrix(d.kind_cls,d.cls)}</div>
+  <div class="card"><div class="lbl">Daftar sinyal selesai</div>${pagedTable('pgJurnal','<tr><th>Masuk</th><th>Sinyal</th><th>Risiko</th><th class="r">Hasil per $20</th></tr>',d.rows.map(r=>`<tr><td>${esc(r.entry_wib)}</td><td>${esc(kn(r.kind))} ${esc(r.side_w)}</td><td>${cls(r.cls)}</td><td class="r ${r.r20>=0?'pos':'neg'}">${sg(r.r20)}</td></tr>`),15)}</div>`;};
 let btParams=null;
 R.backtest=async()=>{const list=await api('/api/backtests');setTimeout(()=>{if(list.length)showBt(list[0].id)},0);
   return `<div class="card"><div class="lbl">Hasil backtest tersimpan</div>${list.length?`<select id="btsel" onchange="showBt(this.value)" style="max-width:100%">${list.map(b=>`<option value="${b.id}">${esc(b.created)} WIB · ${esc(b.params.start)} s/d ${esc(b.params.end||'hari ini')} · ${sg(b.summary.total)} per $20</option>`).join('')}</select>
@@ -153,7 +156,7 @@ R.backtest=async()=>{const list=await api('/api/backtests');setTimeout(()=>{if(l
   <details class="card"${list.length?'':' open'}><summary style="cursor:pointer"><b>Jalankan dengan pilihan baru</b></summary>
   <div style="margin-top:8px">${['POLA GANDA','SMT','P1','B1','T1'].map(k=>`<label style="display:block;margin:4px 0;color:var(--ink)"><input type="checkbox" class="bk" value="${k}" checked> ${esc(kn(k))}</label>`).join('')}</div>
   <div class="grid"><div><label>Mulai</label><input type="date" id="bs" value="2024-07-10"></div><div><label>Sampai (kosong = hari ini)</label><input type="date" id="be"></div>
-  <div><label>Kelas paling berisiko yang diikutkan</label><select id="bc">${CLS.map(c=>`<option value="${c}" ${c==='VERY HIGH'?'selected':''}>${CN[c]} (${CP[c]} modal)${c==='LOW'?' saja':c==='VERY HIGH'?' = semua':''}</option>`).join('')}</select></div></div>
+  <div><label>Sinyal yang diikutkan</label><select id="bc">${CLS.map(c=>`<option value="${c}" ${c==='VERY HIGH'?'selected':''}>${MX[c]}</option>`).join('')}</select></div></div>
   <button class="btn" style="margin-top:10px" onclick="runBt()">Jalankan dan simpan</button><div class="note">Memakai mesin yang sama dengan sinyal live. Satu kali jalan bisa 20–60 detik.</div></details><div id="btout"></div>`;};
 async function refreshBt(){if(btParams)runBt(Object.assign({},btParams,{end:null}));}
 async function runBt(p){if(!p)p={kinds:[...document.querySelectorAll('.bk:checked')].map(x=>x.value),start:$('#bs').value,end:$('#be').value||null,max_class:$('#bc').value};
@@ -163,11 +166,11 @@ async function runBt(p){if(!p)p={kinds:[...document.querySelectorAll('.bk:checke
   render();}
 async function showBt(id){$('#btout').innerHTML='<div class="card muted">Memuat…</div>';const d=await api('/api/backtests/'+id);if(d.error){$('#btout').innerHTML=`<div class="card neg">${esc(d.error)}</div>`;return;}btParams=d.params;renderBt(d);}
 function renderBt(d){const a=d.all||{};curve('#bteq',a.curve);const pr=d.params||{};
-  $('#btout').innerHTML=`<div class="card"><div class="lbl">Hasil · dibuat ${esc(d.created)} WIB · periode ${esc(pr.start)} s/d ${esc(pr.end||d.data_end||'hari ini')} · kelas sampai ${esc(CN[pr.max_class]||pr.max_class)}</div><div class="big ${a.total>=0?'pos':'neg'}">${sg(a.total)} per $20 risiko</div>
+  $('#btout').innerHTML=`<div class="card"><div class="lbl">Hasil · dibuat ${esc(d.created)} WIB · periode ${esc(pr.start)} s/d ${esc(pr.end||d.data_end||'hari ini')} · ${esc(MX[pr.max_class]||pr.max_class)}</div><div class="big ${a.total>=0?'pos':'neg'}">${sg(a.total)} per $20 risiko</div>
   <div class="note">${a.n} trade · menang ${a.win}% · rata-rata ${sg(a.avg)} · untung/rugi ${a.pf??'–'} · turun terdalam ${a.dd}${d.baseline?` · masuk acak di jam dan arah yang sama: rata-rata ${sg(d.baseline.avg)}`:''}</div>
   ${d.smt_note?`<div class="note">${esc(d.smt_note)}</div>`:''}<div id="bteq"></div></div>
   <div class="card"><div class="lbl">2024–25 vs 2026 (lolos bila positif di keduanya dan di atas acak)</div>${statTable(d.period)}</div>
-  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan kelas</div>${matrix(d.kind_cls,d.cls)}</div>
+  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan besar risiko</div>${matrix(d.kind_cls,d.cls)}</div>
   <div class="card"><div class="lbl">Per bulan (terbaru dulu)</div>${pagedTable('pgMonth',STAT_HEAD,statRows(d.month).reverse(),12)}</div>
   <div class="card"><div class="lbl">Trade (terbaru dulu)</div>${d.trades_partial?'<div class="note">Hasil lama ini hanya menyimpan 500 trade terbaru; tekan "Perbarui sampai hari ini" untuk daftar lengkap.</div>':''}<div id="trf"></div><div id="trs" class="note"></div><div id="trt"></div></div>`;
   drawPage('pgMonth');TF={id:d.id,kind:'',cls:'',side:'',status:'',year:'',page:0,facets:null};loadTrades();}
@@ -176,18 +179,18 @@ const EXN={SL:'kena SL',TP:'kena TP',waktu:'waktu habis',keluar:'aturan keluar'}
 async function loadTrades(){const q=new URLSearchParams({kind:TF.kind,cls:TF.cls,side:TF.side||0,status:TF.status,year:TF.year,page:TF.page,per:15});
   const d=await api(`/api/backtests/${TF.id}/trades?${q}`);if(!$('#trt'))return;const f=d.facets,sm=d.summary;
   const sel=(k,lab,opts)=>`<label style="margin:0">${lab}<select style="display:block;margin-top:4px" onchange="TF.${k}=this.value;TF.page=0;loadTrades()"><option value="">Semua</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(TF[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-  $('#trf').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px">${sel('kind','Strategi',f.kind.map(k=>[k,kn(k).split(' · ')[0]]))}${sel('cls','Kelas',CLS.filter(c=>f.cls.includes(c)).map(c=>[c,CN[c]+' ('+CP[c]+')']))}
+  $('#trf').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px">${sel('kind','Strategi',KORDER.filter(k=>f.kind.includes(k)).map(k=>[k,kn(k)]))}${sel('cls','Risiko',CLS.filter(c=>f.cls.includes(c)).map(c=>[c,'Risiko '+CP[c]]))}
    ${sel('side','Arah',[[1,'Beli'],[-1,'Jual']])}${sel('status','Hasil',f.status.map(x=>[x,EXN[x]||x]))}${sel('year','Tahun',f.yr.map(y=>[y,y]))}</div>`;
   $('#trs').innerHTML=sm.n?`${sm.n} trade · menang ${sm.win}% · total <span class="${sm.total>=0?'pos':'neg'}">${sg(sm.total)}</span> per $20 · rata-rata ${sg(sm.avg)} · untung/rugi ${sm.pf??'–'}`:'Tidak ada trade dengan filter ini.';
   const n=Math.max(1,Math.ceil(sm.n/d.per));
-  $('#trt').innerHTML=`<div class="scroll"><table class="tt"><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Kelas</th><th>Keluar</th><th class="r">per $20</th></tr>${d.rows.map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(kn(t.kind))} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(EXN[t.status]||t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div>`+
+  $('#trt').innerHTML=`<div class="scroll"><table class="tt"><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Risiko</th><th>Keluar</th><th class="r">per $20</th></tr>${d.rows.map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(kn(t.kind))} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(EXN[t.status]||t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div>`+
    (n>1?`<div class="pager"><button onclick="TF.page--;loadTrades()" ${TF.page===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${TF.page+1} dari ${n}</span><button onclick="TF.page++;loadTrades()" ${TF.page>=n-1?'disabled':''}>Berikutnya ›</button></div>`:'');}
 R.pengaturan=async()=>{const s=await api('/api/settings');
   return `<div class="card"><label>Modal (USD)</label><input id="smodal" type="number" value="${esc(s.modal)}">
-  <label>Kirim notifikasi sampai kelas</label><select id="scls">${CLS.map(c=>`<option value="${c}" ${c===s.notify_max_class?'selected':''}>${CN[c]} (${CP[c]} modal)${c==='VERY HIGH'?' = semua':''}</option>`).join('')}</select>
+  <label>Sinyal yang dikirim ke Telegram</label><select id="scls">${CLS.map(c=>`<option value="${c}" ${c===s.notify_max_class?'selected':''}>${MX[c]}</option>`).join('')}</select>
   <label>Jam tenang (WIB, contoh 00-05)</label><input id="squiet" value="${esc(s.quiet_hours)}">
   <div style="margin-top:10px"><button class="btn" onclick="saveSet()">Simpan</button></div>
-  <div class="note">Risiko per kelas: ${CLS.map(c=>`${CN[c]} ${s.risk[c]}%`).join(', ')} modal. A paling yakin, D paling ragu.</div></div>
+  <div class="note">Besar risiko per sinyal: 1% modal untuk sinyal paling meyakinkan, lalu 0,75%, 0,5%, dan 0,25% untuk yang paling meragukan. Dasarnya di menu Strategi.</div></div>
   <div class="card"><div class="lbl">Sambungan</div><table><tr><td>Mode</td><td class="r val">${esc(s.mode)}</td></tr><tr><td>MT5</td><td class="r val">${s.mt5?(s.mt5.connected?'tersambung':'tidak tersambung')+' · '+esc(s.mt5.server||'')+' · '+esc(s.mt5.gold||''):'belum ada data dari EA'}</td></tr><tr><td>OANDA</td><td class="r val">${s.oanda?'terpasang':'belum (isi OANDA_TOKEN di .env)'}</td></tr>
   <tr><td>Telegram</td><td class="r val">${s.telegram?'terpasang':'belum (isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di .env)'}</td></tr><tr><td>Order otomatis</td><td class="r val">tahap 4 (belum)</td></tr></table></div>`;};
 async function saveSet(){await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modal:$('#smodal').value,notify_max_class:$('#scls').value,quiet_hours:$('#squiet').value})});render();}
