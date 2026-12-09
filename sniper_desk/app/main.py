@@ -4,7 +4,7 @@ import os
 
 import uvicorn
 
-from . import config
+from . import backtest, config
 from .worker import Worker
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s')
@@ -12,6 +12,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname
 
 def main():
     os.makedirs(config.DATA_DIR, exist_ok=True)
+    backtest.migrate()
     Worker().start()
     uvicorn.run('app.web:app', host='0.0.0.0', port=config.PORT, log_level='warning')
 

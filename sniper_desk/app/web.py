@@ -119,6 +119,7 @@ def jurnal(riwayat: int = 0):
     rows = [sig_dict(r) for r in db.conn().execute(q + ' ORDER BY exit_t').fetchall()]
     tr = [dict(r20=r['r20'] or 0, exit_t=r['exit_t'], kind=r['kind'], cls=r['cls']) for r in rows]
     out = dict(all=backtest.stats(tr), progress=len(rows), target=100, rows=list(reversed(rows)))
+    out['kind_cls'] = backtest.kind_cls(tr)
     for key in ('kind', 'cls'):
         g = {}
         for t in tr:
@@ -152,6 +153,32 @@ def get_backtest(bid: int):
     out = json.loads(r['result'])
     out.update(id=r['id'], params=json.loads(r['params']), created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M'))
     return out
+
+
+@app.get('/api/backtests/{bid}/trades')
+def backtest_trades(bid: int, kind: str = '', cls: str = '', side: int = 0, status: str = '', year: str = '',
+                    page: int = 0, per: int = 15):
+    """Trade satu backtest dengan filter; database hanya mengirim satu halaman, ringkasan dihitung di SQL."""
+    c = db.conn()
+    w, a = ['bt_id=?'], [bid]
+    for col, v in (('kind', kind), ('cls', cls), ('status', status), ('yr', year)):
+        if v:
+            w.append(f'{col}=?'); a.append(v)
+    if side:
+        w.append('side=?'); a.append(1 if side > 0 else -1)
+    where = ' AND '.join(w)
+    per = max(1, min(per, 100))
+    sm = c.execute(f'SELECT COUNT(*) n, SUM(r20>0) win, SUM(r20) total, SUM(CASE WHEN r20>0 THEN r20 ELSE 0 END) pos, '
+                   f'SUM(CASE WHEN r20<0 THEN -r20 ELSE 0 END) neg FROM backtest_trades WHERE {where}', a).fetchone()
+    rows = c.execute(f'SELECT * FROM backtest_trades WHERE {where} ORDER BY t_entry DESC LIMIT ? OFFSET ?',
+                     a + [per, max(0, page) * per]).fetchall()
+    facets = {col: [r[0] for r in c.execute(f'SELECT DISTINCT {col} FROM backtest_trades WHERE bt_id=? ORDER BY 1', (bid,))]
+              for col in ('kind', 'cls', 'status', 'yr')}
+    n = sm['n'] or 0
+    summary = dict(n=n, win=round(100 * (sm['win'] or 0) / n, 1) if n else None, total=round(sm['total'] or 0, 1),
+                   avg=round((sm['total'] or 0) / n, 2) if n else None, pf=round(sm['pos'] / sm['neg'], 2) if sm['neg'] else None)
+    return dict(summary=summary, page=page, per=per, facets=facets,
+                rows=[dict(dict(r), when=wib_s(r['t_entry'], '%Y-%m-%d %H:%M')) for r in rows])
 
 
 @app.get('/api/strategies')
@@ -194,7 +221,8 @@ def get_settings():
     s = db.kv_get('settings', {}) or {}
     return dict(modal=s.get('modal', config.MODAL), notify_max_class=s.get('notify_max_class', config.NOTIFY_MAX_CLASS),
                 quiet_hours=s.get('quiet_hours', config.QUIET_HOURS), mode=config.MODE, oanda=bool(config.OANDA_TOKEN),
-                telegram=bool(config.TG_TOKEN and config.TG_CHAT), risk=config.RISK_PCT, mt5=db.kv_get('mt5'))
+                telegram=bool(config.TG_TOKEN and config.TG_CHAT), risk=config.RISK_PCT, names=config.CLASS_NAME,
+                mt5=db.kv_get('mt5'))
 
 
 @app.post('/api/settings')

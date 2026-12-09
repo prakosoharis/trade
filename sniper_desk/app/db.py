@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS gld (date TEXT PRIMARY KEY, close REAL, tonnes REAL);
 CREATE TABLE IF NOT EXISTS y2 (date TEXT PRIMARY KEY, val REAL);
 CREATE TABLE IF NOT EXISTS events (t INTEGER, code TEXT, title TEXT, PRIMARY KEY (t, code));
 CREATE TABLE IF NOT EXISTS backtests (id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, params TEXT, summary TEXT, result TEXT);
+CREATE TABLE IF NOT EXISTS backtest_trades (bt_id INTEGER, kind TEXT, side INTEGER, cls TEXT, t_entry INTEGER, entry REAL,
+  exit_t INTEGER, exit_px REAL, status TEXT, r20 REAL, yr TEXT);
+CREATE INDEX IF NOT EXISTS bt_trades_t ON backtest_trades (bt_id, t_entry);
+CREATE INDEX IF NOT EXISTS bt_trades_kc ON backtest_trades (bt_id, kind, cls);
 """
 
 

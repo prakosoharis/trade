@@ -45,6 +45,7 @@ def run(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH', baselin
                            exit_t=res['exit_t'], exit_px=res['exit_px'], status=res['status'], r20=round(res['r'] * 20, 2),
                            when=wib_s(s['t_entry'], '%Y-%m-%d %H:%M')))
     out = dict(all=stats(trades), smt_note=None if silver else 'SMT butuh data perak H1 dari MT5; periode ini belum punya data perak')
+    out['kind_cls'] = kind_cls(trades)
     for key, f in (('kind', lambda t: t['kind']), ('cls', lambda t: t['cls']),
                    ('period', lambda t: '2026' if wib_s(t['t_entry'], '%Y') >= '2026' else '2024-25'),
                    ('month', lambda t: wib_s(t['exit_t'], '%Y-%m'))):
@@ -70,13 +71,39 @@ def run(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH', baselin
             if r['status'] != 'aktif':
                 base.append(r['r'] * 20)
         out['baseline'] = dict(n=len(base), avg=round(sum(base) / len(base), 2) if base else None)
-    out['trades'] = sorted(trades, key=lambda t: t['t_entry'], reverse=True)[:500]
+    out['trades'] = sorted(trades, key=lambda t: t['t_entry'], reverse=True)
     out['data_end'] = wib_s(m.T[-1], '%Y-%m-%d %H:%M')
     return out
 
 
+def kind_cls(trades):
+    """Tabel strategi x kelas: jumlah trade, total, dan rata-rata per $20 risiko di tiap kotak."""
+    g = defaultdict(list)
+    for t in trades:
+        g[(t['kind'], t['cls'])].append(t['r20'])
+    out = defaultdict(dict)
+    for (k, c), v in g.items():
+        out[k][c] = dict(n=len(v), total=round(sum(v), 1), avg=round(sum(v) / len(v), 2))
+    return dict(out)
+
+
+def thin(curve, n=300):
+    """Kurva akun cukup sekitar 300 titik untuk digambar; titik terakhir selalu ikut."""
+    if len(curve) <= n:
+        return curve
+    step = -(-len(curve) // n)
+    return curve[::step] + ([curve[-1]] if (len(curve) - 1) % step else [])
+
+
+def save_trades(c, bt_id, trades):
+    c.executemany('INSERT INTO backtest_trades (bt_id, kind, side, cls, t_entry, entry, exit_t, exit_px, status, r20, yr) '
+                  'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                  [(bt_id, t['kind'], t['side'], t['cls'], t['t_entry'], t.get('entry'), t['exit_t'], t.get('exit_px'), t['status'],
+                    t['r20'], wib_s(t['t_entry'], '%Y')) for t in trades])
+
+
 def run_and_save(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH'):
-    """Jalankan backtest lalu simpan hasilnya supaya bisa dibuka lagi tanpa menghitung ulang."""
+    """Jalankan backtest lalu simpan: ringkasan dan tabel di backtests, tiap trade satu baris di backtest_trades."""
     import json
     import time
     out = run(kinds, start, end, max_class)
@@ -85,10 +112,31 @@ def run_and_save(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH'
     params = dict(kinds=sorted(kinds or ['POLA GANDA', 'SMT', 'P1', 'B1', 'T1']), start=start, end=end, max_class=max_class)
     a = out['all']
     summary = dict(n=a.get('n'), total=a.get('total'), avg=a.get('avg'), pf=a.get('pf'), dd=a.get('dd'), data_end=out['data_end'])
+    trades = out.pop('trades')
+    a['curve'] = thin(a.get('curve') or [])
     c = db.conn()
     cur = c.execute('INSERT INTO backtests (created, params, summary, result) VALUES (?,?,?,?)',
                     (int(time.time()), json.dumps(params), json.dumps(summary), json.dumps(out)))
+    save_trades(c, cur.lastrowid, trades)
     c.commit()
     out['id'] = cur.lastrowid
     out['params'] = params
     return out
+
+
+def migrate():
+    """Hasil lama menyimpan trade di dalam JSON (maks 500): pindahkan ke backtest_trades dan rampingkan JSON-nya."""
+    import json
+    c = db.conn()
+    for r in c.execute('SELECT id, result FROM backtests').fetchall():
+        out = json.loads(r['result'])
+        if 'trades' not in out:
+            continue
+        trades = out.pop('trades')
+        if not c.execute('SELECT 1 FROM backtest_trades WHERE bt_id=? LIMIT 1', (r['id'],)).fetchone():
+            save_trades(c, r['id'], trades)
+        out['trades_partial'] = len(trades) >= 500
+        if out.get('all', {}).get('curve'):
+            out['all']['curve'] = thin(out['all']['curve'])
+        c.execute('UPDATE backtests SET result=? WHERE id=?', (json.dumps(out), r['id']))
+    c.commit()

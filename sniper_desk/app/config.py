@@ -34,3 +34,5 @@ PORT = int(env('PORT', '8080'))
 
 CLASSES = ['LOW', 'MEDIUM', 'HIGH', 'VERY HIGH']
 RISK_PCT = {'LOW': 1.0, 'MEDIUM': 0.75, 'HIGH': 0.5, 'VERY HIGH': 0.25}
+# Nama tampilan kelas: A = paling yakin (lot penuh) ... D = paling ragu. Kode di database tetap LOW..VERY HIGH.
+CLASS_NAME = {'LOW': 'A', 'MEDIUM': 'B', 'HIGH': 'C', 'VERY HIGH': 'D'}
