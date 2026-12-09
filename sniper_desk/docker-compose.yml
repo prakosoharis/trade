@@ -21,7 +21,6 @@ services:
     profiles: ["mt5"]
     build: ./mt5
     container_name: sniper-mt5
-    cap_add: ["SYS_PTRACE"]           # Wine butuh ini di dalam container; tanpa ini proteksi MT5 mengira ada debugger
     ports:
       - "127.0.0.1:${MT5_VNC_PORT:-6080}:6080"   # layar jarak jauh untuk login, hanya lewat terowongan SSH
     volumes:
