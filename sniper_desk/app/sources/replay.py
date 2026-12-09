@@ -11,14 +11,9 @@ log = logging.getLogger('replay')
 SRV = ZoneInfo('Europe/Berlin')   # jam server broker di file ekspor (sama dengan mesin_uji/scripts/tk_common.py)
 
 
-def load_csv(path=None):
-    path = path or config.REPLAY_CSV
-    if db.last_t('XAU', 'M1') is not None:
-        return 0
-    if not os.path.exists(path):
-        log.warning('file replay tidak ditemukan: %s', path)
-        return 0
-    rows, offc = [], {}
+def parse_csv(path):
+    """Baris file ekspor MT5 -> (t menit UTC, o, h, l, c, tick volume, biaya)."""
+    offc = {}
     with open(path) as f:
         next(f)
         for line in f:
@@ -29,9 +24,34 @@ def load_csv(path=None):
             if off is None:
                 off = int(datetime(y, mo, d, hh, 0, tzinfo=SRV).utcoffset().total_seconds() // 60); offc[key] = off
             t = calendar.timegm((y, mo, d, hh, mi, 0)) // 60 - off
-            rows.append((t, float(p[2]), float(p[3]), float(p[4]), float(p[5]), int(p[6]), int(p[8]) / 100.0))
-            if len(rows) >= 50000:
-                db.put_candles('XAU', 'M1', rows); rows = []
+            yield (t, float(p[2]), float(p[3]), float(p[4]), float(p[5]), int(p[6]), int(p[8]) / 100.0)
+
+
+def import_history(path=None):
+    """Tambah riwayat dari file ekspor broker ke database live tanpa menimpa candle yang sudah ada (data MT5 menang)."""
+    path = path or config.REPLAY_CSV
+    c = db.conn(); n = 0; rows = []
+    for r in parse_csv(path):
+        rows.append(('XAU', 'M1') + r)
+        if len(rows) >= 50000:
+            c.executemany('INSERT OR IGNORE INTO candles VALUES (?,?,?,?,?,?,?,?,?)', rows); c.commit(); n += len(rows); rows = []
+    if rows:
+        c.executemany('INSERT OR IGNORE INTO candles VALUES (?,?,?,?,?,?,?,?,?)', rows); c.commit(); n += len(rows)
+    return n
+
+
+def load_csv(path=None):
+    path = path or config.REPLAY_CSV
+    if db.last_t('XAU', 'M1') is not None:
+        return 0
+    if not os.path.exists(path):
+        log.warning('file replay tidak ditemukan: %s', path)
+        return 0
+    rows = []
+    for r in parse_csv(path):
+        rows.append(r)
+        if len(rows) >= 50000:
+            db.put_candles('XAU', 'M1', rows); rows = []
     if rows:
         db.put_candles('XAU', 'M1', rows)
     n = db.conn().execute("SELECT COUNT(*) n FROM candles WHERE sym='XAU'").fetchone()['n']
