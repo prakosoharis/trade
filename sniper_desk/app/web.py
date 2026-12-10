@@ -184,10 +184,12 @@ def backtest_trades(bid: int, kind: str = '', cls: str = '', side: int = 0, stat
 @app.get('/api/strategies')
 def strategies():
     """Penjelasan strategi + hasil per strategi dari backtest tersimpan terakhir."""
+    from .arsip import ARSIP
     from .strategies import STRATEGIES
     r = db.conn().execute('SELECT id, created, result FROM backtests ORDER BY id DESC LIMIT 1').fetchone()
     last = json.loads(r['result']).get('kind', {}) if r else {}
     return dict(items=[dict(s, label=f"{s['name']} · {s['tag']}", result=last.get(s['kind'])) for s in STRATEGIES],
+                arsip=[dict(a, result=last.get(a.get('kind'))) for a in ARSIP],
                 backtest=dict(id=r['id'], created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M')) if r else None)
 
 
