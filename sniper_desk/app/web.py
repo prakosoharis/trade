@@ -237,3 +237,9 @@ def set_settings(body: dict = Body(default={})):
         s['quiet_hours'] = str(body['quiet_hours'])
     db.kv_set('settings', s)
     return get_settings()
+
+
+@app.post('/api/telegram/test')
+def telegram_test():
+    from . import notify
+    return dict(ok=notify.send(f'Tes Sniper XAU Desk ({wib_s(int(time.time()))} WIB): bot tersambung, sinyal akan dikirim ke sini.'))

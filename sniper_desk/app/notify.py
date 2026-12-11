@@ -29,13 +29,15 @@ def send(text):
     if not (config.TG_TOKEN and config.TG_CHAT):
         log.info('[telegram belum diatur] %s', text.replace('\n', ' | '))
         return False
-    try:
-        r = requests.post(f'https://api.telegram.org/bot{config.TG_TOKEN}/sendMessage',
-                          json={'chat_id': config.TG_CHAT, 'text': text}, timeout=15)
-        return r.status_code == 200
-    except requests.RequestException as e:
-        log.warning('telegram gagal: %s', type(e).__name__)
-        return False
+    # Coba dua kali: sambungan ke Telegram kadang putus sesaat.
+    for _ in range(2):
+        try:
+            r = requests.post(f'https://api.telegram.org/bot{config.TG_TOKEN}/sendMessage',
+                              json={'chat_id': config.TG_CHAT, 'text': text}, timeout=15)
+            return r.status_code == 200
+        except requests.RequestException as e:
+            log.warning('telegram gagal: %s', type(e).__name__)
+    return False
 
 
 def card_text(s, prefix=''):
