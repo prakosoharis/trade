@@ -67,7 +67,7 @@ async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p==
 const modeName=m=>({replay:'putar ulang data broker',oanda:'live OANDA',mt5:'live MT5 broker'}[m]||m);
 const R={};
 R.beranda=async()=>{const d=await api('/api/beranda');const s=d.state||{};
-  $('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}${d.telegram?'':' · Telegram belum diatur'}`;
+  $('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}${d.telegram?'':' · Telegram belum diatur'}${d.auto_trade?' · order otomatis ON':''}`;
   const ch=s.price!=null&&s.day_open!=null?s.price-s.day_open:null, rg=s.day_high!=null?s.day_high-s.day_low:null;
   const c=s.context||{};
   return `<div class="grid">
@@ -154,8 +154,9 @@ R.strategi=async()=>{const d=await api('/api/strategies');ARS=d.arsip||[];setTim
   return `<details class="card" data-k="${esc(s.kind)}"><summary style="cursor:pointer"><b>${esc(s.label)}</b> <span class="lbl">· ${esc(s.gaya)} · ${esc(s.arah)}</span>${r?`<div class="note">${r.n} trade · menang ${r.win}% · total <span class="${r.total>=0?'pos':'neg'}">${sg(r.total)}</span> per $20 · untung/rugi ${r.pf??'–'} · turun terdalam ${r.dd}</div>`:'<div class="note">Belum ada hasil backtest untuk strategi ini.</div>'}</summary>
   <div style="margin-top:8px"><p><b>Istilah umum:</b> ${esc(s.istilah)}</p><p><b>Bayangkan:</b> ${esc(s.bayangkan)}</p><p><b>Kapan masuk:</b> ${esc(s.masuk)}</p><p><b>SL:</b> ${esc(s.sl)}</p><p><b>Keluar:</b> ${esc(s.keluar)}</p><p><b>Kapan bagus:</b> ${esc(s.kapan)}</p><p><b>Catatan:</b> ${esc(s.catatan)}</p><p class="lbl">Chart: ${esc(s.chart)}</p></div></details>`}).join('')+
   `<h3 style="margin-top:22px">Arsip uji: semua strategi yang pernah diuji</h3><div class="note" style="margin-bottom:8px">Termasuk yang gugur, supaya ide serupa tidak perlu dicoba pakai uang sungguhan. Angka tetap seperti hasil uji di tanggalnya (aturannya ada di skrip riset, bukan di mesin aplikasi); hasil dalam dolar per trade bila risikonya $20. 2024–25 = periode latih, 2026 = periode uji.</div><div id="arsip"></div>`;};
-R.jurnal=async()=>{const d=await api('/api/jurnal');const a=d.all||{};curve('#eq',a.curve);setTimeout(()=>drawPage('pgJurnal'),0);
-  return `<div class="card"><div class="lbl">Bukti kertas</div><div class="big">${d.progress} dari ${d.target}</div><div class="note">Total ${sg(a.total)} per $20 risiko · menang ${a.win??'–'}% · turun terdalam ${a.dd??'–'}</div><div id="eq"></div></div>
+R.jurnal=async()=>{const d=await api('/api/jurnal');const a=d.all||{};curve('#eq',a.curve);setTimeout(()=>{drawPage('pgJurnal');OP=0;loadOrders()},0);
+  return `<div class="card"><div class="lbl">Order nyata (akun MT5)</div><div id="ordt" class="muted">Memuat…</div></div>
+  <div class="card"><div class="lbl">Bukti kertas</div><div class="big">${d.progress} dari ${d.target}</div><div class="note">Total ${sg(a.total)} per $20 risiko · menang ${a.win??'–'}% · turun terdalam ${a.dd??'–'}</div><div id="eq"></div></div>
   <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan besar risiko</div>${matrix(d.kind_cls,d.cls)}</div>
   <div class="card"><div class="lbl">Daftar sinyal selesai</div>${pagedTable('pgJurnal','<tr><th>Masuk</th><th>Sinyal</th><th>Risiko</th><th class="r">Hasil per $20</th></tr>',d.rows.map(r=>`<tr><td>${esc(r.entry_wib)}</td><td>${esc(kn(r.kind))} ${esc(r.side_w)}</td><td>${cls(r.cls)}</td><td class="r ${r.r20>=0?'pos':'neg'}">${sg(r.r20)}</td></tr>`),15)}</div>`;};
 let btParams=null;
@@ -185,6 +186,15 @@ function renderBt(d){const a=d.all||{};curve('#bteq',a.curve);const pr=d.params|
   <div class="card"><div class="lbl">Trade (terbaru dulu)</div>${d.trades_partial?'<div class="note">Hasil lama ini hanya menyimpan 500 trade terbaru; tekan "Perbarui sampai hari ini" untuk daftar lengkap.</div>':''}<div id="trf"></div><div id="trs" class="note"></div><div id="trt"></div></div>`;
   drawPage('pgMonth');TF={id:d.id,kind:'',cls:'',side:'',status:'',year:'',page:0,facets:null};loadTrades();}
 let TF={};
+let OP=0;const fpx=v=>Number(v).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+async function loadOrders(){const d=await api('/api/orders?page='+OP);const n=Math.max(1,Math.ceil(d.n/d.per));
+  $('#ordt').innerHTML=!d.n?'Belum ada order. Order dibuat otomatis saat order otomatis ON dan ada sinyal baru.':
+  `<div class="note" style="margin-top:0">${d.closed} order selesai · total <span class="${d.total_sen>=0?'pos':'neg'}">${sg(d.total_sen)} sen</span> · ${d.open} masih terbuka</div>
+  <div class="scroll"><table class="tt"><tr><th>Dibuat (WIB)</th><th>Sinyal</th><th>Status</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Hasil nyata (sen)</th><th class="r">Hasil sinyal (sen)</th></tr>
+  ${d.rows.map(o=>`<tr><td>${esc(o.when)}</td><td>${esc(kn(o.kind))} ${o.side>0?'BELI':'JUAL'}</td><td title="${esc(o.msg||'')}">${esc(o.state_w)}${o.reason?' · '+esc(o.reason):''}${o.msg?' · '+esc(o.msg):''}</td>
+  <td class="r">${o.open_px?fpx(o.open_px):'–'}</td><td class="r">${o.close_px?fpx(o.close_px):'–'}</td><td class="r ${o.profit_sen>=0?'pos':'neg'}">${sg(o.profit_sen)}</td><td class="r">${sg(o.sig_sen)}</td></tr>`).join('')}</table></div>`+
+  (n>1?`<div class="pager"><button onclick="OP--;loadOrders()" ${OP===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${OP+1} dari ${n}</span><button onclick="OP++;loadOrders()" ${OP>=n-1?'disabled':''}>Berikutnya ›</button></div>`:'')+
+  '<div class="note">Hasil sinyal = hasil yang dihitung mesin dari harga candle (sama dengan backtest). Selisihnya dengan hasil nyata = biaya, selip harga, dan telat masuk.</div>';}
 const EXN={SL:'kena SL',TP:'kena TP',waktu:'waktu habis',keluar:'aturan keluar'};
 async function loadTrades(){const q=new URLSearchParams({kind:TF.kind,cls:TF.cls,side:TF.side||0,status:TF.status,year:TF.year,page:TF.page,per:15});
   const d=await api(`/api/backtests/${TF.id}/trades?${q}`);if(!$('#trt'))return;const f=d.facets,sm=d.summary;
@@ -201,9 +211,23 @@ R.pengaturan=async()=>{const s=await api('/api/settings');
   <label>Jam tenang (WIB, contoh 00-05)</label><input id="squiet" value="${esc(s.quiet_hours)}">
   <div style="margin-top:10px"><button class="btn" onclick="saveSet()">Simpan</button></div>
   <div class="note">Besar risiko per sinyal: 1% modal untuk sinyal paling meyakinkan, lalu 0,75%, 0,5%, dan 0,25% untuk yang paling meragukan. Dasarnya di menu Strategi.</div></div>
+  ${autoCard(s)}
   <div class="card"><div class="lbl">Sambungan</div><table><tr><td>Mode</td><td class="r val">${esc(s.mode)}</td></tr><tr><td>MT5</td><td class="r val">${s.mt5?(s.mt5.connected?'tersambung':'tidak tersambung')+' · '+esc(s.mt5.server||'')+' · '+esc(s.mt5.gold||''):'belum ada data dari EA'}</td></tr><tr><td>OANDA</td><td class="r val">${s.oanda?'terpasang':'belum (isi OANDA_TOKEN di .env)'}</td></tr>
-  <tr><td>Telegram</td><td class="r val">${s.telegram?'terpasang · <button class="btn" onclick="tgTest(this)">Kirim pesan tes</button> <span id="tgres"></span>':'belum (isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di .env)'}</td></tr><tr><td>Order otomatis</td><td class="r val">tahap 4 (belum)</td></tr></table></div>`;};
+  <tr><td>Telegram</td><td class="r val">${s.telegram?'terpasang · <button class="btn" onclick="tgTest(this)">Kirim pesan tes</button> <span id="tgres"></span>':'belum (isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di .env)'}</td></tr></table></div>`;};
 async function tgTest(b){b.disabled=true;$('#tgres').textContent='mengirim…';const d=await api('/api/telegram/test',{method:'POST'});$('#tgres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi sebentar';b.disabled=false;}
+function autoCard(s){const e=s.ea,sp=(e&&e.spec)||{},ago=e?Math.round(Date.now()/1000-e.seen):null;
+  const live=ago!==null&&ago<60;
+  return `<div class="card"><div class="lbl">Order otomatis (akun MT5)</div><div class="big ${s.auto_trade?'pos':''}">${s.auto_trade?'ON':'OFF'}</div>
+  <button class="btn" onclick="setAuto(${!s.auto_trade})">${s.auto_trade?'Matikan':'Nyalakan'}</button>
+  <table style="margin-top:8px"><tr><td>EA SniperOrder</td><td class="r val">${e?(live?'tersambung':'terakhir '+esc(ago)+' detik lalu'):'belum pernah tersambung'}</td></tr>
+  ${e?`<tr><td>Simbol · mata uang</td><td class="r val">${esc(sp.symbol||'?')} · ${esc(sp.currency||'?')}</td></tr>
+  <tr><td>Nilai ${esc(String(s.lot).replace('.',','))} lot per $1 gerak emas</td><td class="r val ${e.ok?'':'neg'}">${esc(sp.value??'?')} ${esc(sp.currency||'')}${e.ok?'':' · DITAHAN (lebih dari 1 sen)'}</td></tr>
+  <tr><td>Algo Trading di MT5</td><td class="r val ${sp.trade_allowed?'':'neg'}">${sp.trade_allowed?'menyala':'mati (tekan tombol Algo Trading)'}</td></tr>
+  ${sp.hedging===false?'<tr><td>Jenis akun</td><td class="r val neg">netting · DITAHAN (butuh akun hedging)</td></tr>':''}
+  <tr><td>Saldo · ekuitas</td><td class="r val">${sg(e.balance)} · ${sg(e.equity)}</td></tr><tr><td>Posisi terbuka</td><td class="r val">${esc(e.positions??0)}</td></tr>`:''}</table>
+  <div class="note">Setiap sinyal dibuka ${esc(String(s.lot).replace('.',','))} lot dengan SL/TP terpasang di broker. OFF hanya menghentikan order baru; posisi yang sudah terbuka tetap dijaga SL dan ditutup sesuai aturan.</div></div>`;}
+async function setAuto(on){if(on&&!confirm('Nyalakan order otomatis? Setiap sinyal baru akan dibuka 0,01 lot di akun MT5 Anda.'))return;
+  await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auto_trade:on})});render();}
 async function saveSet(){await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modal:$('#smodal').value,notify_max_class:$('#scls').value,quiet_hours:$('#squiet').value})});render();}
 async function render(){try{$('#main').innerHTML=await R[tab]();}catch(e){$('#main').innerHTML=`<div class="card neg">Gagal memuat: ${esc(e.message)}</div>`;}
   if(tab!=='beranda'){api('/api/beranda').then(d=>$('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}`)}}

@@ -6,12 +6,13 @@
 //| "Allow WebRequest for listed URL" dan tambahkan alamat server.   |
 //+------------------------------------------------------------------+
 #property copyright   "Sniper XAU Desk"
-#property version     "1.00"
+#property version     "1.10"
 #property description "Pengirim harga untuk Sniper XAU Desk. Tidak pernah menempatkan order."
 
 input string InpUrl      = "https://trade.deluwang.online/api/feed"; // alamat penerima di server
 input string InpToken    = "";       // kunci rahasia (sama dengan FEED_TOKEN di server)
 input int    InpSeconds  = 10;       // jeda kirim (detik)
+input string InpGold     = "GOLDi";  // simbol emas (sama dengan data backtest)
 input int    InpHistDays = 90;       // riwayat M1 emas yang dikirim saat EA mulai (hari)
 
 string Bases[] = {"XAUUSD", "XAGUSD", "EURUSD", "USDJPY", "GBPUSD", "USDCAD", "USDSEK", "USDCHF"};
@@ -93,6 +94,8 @@ void OnDeinit(const int reason)
 
 void OnTimer()
   {
+   if(Names[0] == "" && SymbolSelect(InpGold, true))
+      Names[0] = InpGold;
    for(int i = 0; i < ArraySize(Bases); i++)
       if(Names[i] == "")
          Names[i] = FindSymbol(Bases[i]);

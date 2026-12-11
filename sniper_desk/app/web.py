@@ -6,9 +6,9 @@ import secrets
 import time
 
 from fastapi import Body, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 
-from . import backtest, config, db
+from . import backtest, config, db, orders
 from .engine.core import nyoff, wib_s
 
 app = FastAPI(title='Sniper XAU Desk')
@@ -17,7 +17,7 @@ STATIC = os.path.join(os.path.dirname(__file__), 'static')
 
 @app.middleware('http')
 async def auth(request: Request, call_next):
-    if request.url.path == '/api/feed':
+    if request.url.path in ('/api/feed', '/api/ea/poll', '/api/ea/report'):
         # EA di VPS Windows: masuk dengan kunci rahasia FEED_TOKEN, bukan kata sandi dashboard
         tok = request.headers.get('x-feed-token', '')
         if not (config.FEED_TOKEN and secrets.compare_digest(tok, config.FEED_TOKEN)):
@@ -59,7 +59,7 @@ def beranda():
     now = st.get('now') or int(time.time() // 60)
     cal = [dict(e, wib=wib_s(e['t'], '%a %d %b %H:%M')) for e in (db.kv_get('calendar', []) or []) if now - 60 <= e['t'] <= now + 36 * 60]
     return dict(state=st, now_wib=wib_s(now, '%a %d %b %Y %H:%M'), active=[sig_dict(r) for r in act], calendar=cal,
-                mode=config.MODE, telegram=bool(config.TG_TOKEN and config.TG_CHAT), oanda=bool(config.OANDA_TOKEN))
+                mode=config.MODE, telegram=bool(config.TG_TOKEN and config.TG_CHAT), oanda=bool(config.OANDA_TOKEN), auto_trade=orders.enabled())
 
 
 @app.get('/api/signals')
@@ -223,7 +223,8 @@ def get_settings():
     s = db.kv_get('settings', {}) or {}
     return dict(modal=s.get('modal', config.MODAL), notify_max_class=s.get('notify_max_class', config.NOTIFY_MAX_CLASS),
                 quiet_hours=s.get('quiet_hours', config.QUIET_HOURS), mode=config.MODE, oanda=bool(config.OANDA_TOKEN),
-                telegram=bool(config.TG_TOKEN and config.TG_CHAT), risk=config.RISK_PCT, mt5=db.kv_get('mt5'))
+                telegram=bool(config.TG_TOKEN and config.TG_CHAT), risk=config.RISK_PCT, mt5=db.kv_get('mt5'),
+                auto_trade=orders.enabled(), ea=db.kv_get('ea'), lot=config.ORDER_LOT)
 
 
 @app.post('/api/settings')
@@ -235,8 +236,25 @@ def set_settings(body: dict = Body(default={})):
         s['notify_max_class'] = body['notify_max_class']
     if 'quiet_hours' in body:
         s['quiet_hours'] = str(body['quiet_hours'])
+    if 'auto_trade' in body:
+        s['auto_trade'] = bool(body['auto_trade'])
     db.kv_set('settings', s)
     return get_settings()
+
+
+@app.post('/api/ea/poll')
+def ea_poll(body: dict = Body(default={})):
+    return PlainTextResponse(orders.poll(body))
+
+
+@app.post('/api/ea/report')
+def ea_report(body: dict = Body(default={})):
+    return orders.report(body)
+
+
+@app.get('/api/orders')
+def order_list(page: int = 0):
+    return orders.rows(max(0, page))
 
 
 @app.post('/api/telegram/test')

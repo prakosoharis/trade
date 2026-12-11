@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS backtest_trades (bt_id INTEGER, kind TEXT, side INTEG
   exit_t INTEGER, exit_px REAL, status TEXT, r20 REAL, yr TEXT);
 CREATE INDEX IF NOT EXISTS bt_trades_t ON backtest_trades (bt_id, t_entry);
 CREATE INDEX IF NOT EXISTS bt_trades_kc ON backtest_trades (bt_id, kind, cls);
+CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sig_id INTEGER, sig_key TEXT UNIQUE, kind TEXT, side INTEGER,
+  cls TEXT, lot REAL, sl REAL, tp REAL, max_px REAL, valid_until INTEGER, close_at INTEGER, state TEXT, close_req INTEGER DEFAULT 0,
+  ticket INTEGER, open_px REAL, open_t INTEGER, close_px REAL, close_t INTEGER, profit REAL, profit_sen REAL, reason TEXT, msg TEXT,
+  created INTEGER, updated INTEGER);
 """
 
 

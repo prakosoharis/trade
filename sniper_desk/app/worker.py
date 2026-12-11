@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 
-from . import config, db, notify
+from . import config, db, notify, orders
 from .engine.core import Ctx, Market
 from .engine.rules import detect, lot_for, track
 from .sources import mt5file, oanda, public, replay
@@ -101,6 +101,8 @@ class Worker(threading.Thread):
                            res['r'] if res['status'] != 'aktif' else None, res['r'] if res['status'] == 'aktif' else None,
                            src, 0 if fresh else 1, int(time.time())))
                 c.commit()
+                if fresh:
+                    orders.create(s, c.execute('SELECT id FROM signals WHERE key=?', (key,)).fetchone()['id'], now)
                 if fresh and notify.allowed(s['cls']) and not notify.quiet_now(now):
                     notify.send(notify.card_text(dict(s, tp=s['tp_px'], why=why), prefix))
                     c.execute('UPDATE signals SET notified=1 WHERE key=?', (key,)); c.commit()
@@ -110,6 +112,7 @@ class Worker(threading.Thread):
                 else:
                     c.execute('UPDATE signals SET status=?, exit_t=?, exit_px=?, r=?, float_r=NULL WHERE key=?',
                               (res['status'], res['exit_t'], res['exit_px'], res['r'], key))
+                    orders.signal_done(key, res['status'])
                     if row['source'] != 'riwayat' and notify.allowed(row['cls']):
                         notify.send(notify.status_text(dict(row) | res, prefix))
                 c.commit()

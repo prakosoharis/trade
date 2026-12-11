@@ -111,7 +111,7 @@ def detect(m, silver=None):
     k = 56
     while k < len(m.days):
         x = m.days[k]
-        if x['c'] > max(m.days[q]['c'] for q in range(k - 55, k)):
+        if x['z'] < m.N - 1 and x['c'] > max(m.days[q]['c'] for q in range(k - 55, k)):
             a20 = m.atr_day(k + 1, 20)
             S.append(dict(kind='T1', side=1, e=x['z'], t_signal=T[x['z']] + 1, s=2 * a20, tp=None, tend=None, day_k=k, entry_px=x['c'],
                           why=f'tutup harian {px(x["c"])} di atas tutup tertinggi 55 hari'))
@@ -163,7 +163,7 @@ def sim_t1(m, k):
         if y['l'] <= sl:
             pxx = min(y['o'], sl)
             return dict(status='SL', r=(pxx - ent) / risk, exit_t=m.T[y['z']], exit_px=pxx, day_exit=q)
-        if y['c'] < min(m.days[j]['c'] for j in range(q - 20, q)):
+        if y['z'] < m.N - 1 and y['c'] < min(m.days[j]['c'] for j in range(q - 20, q)):
             return dict(status='keluar', r=(y['c'] - ent) / risk, exit_t=m.T[y['z']], exit_px=y['c'], day_exit=q)
         q += 1
     return dict(status='aktif', r=(m.days[-1]['c'] - ent) / risk, exit_t=None, exit_px=None, day_exit=len(m.days))
