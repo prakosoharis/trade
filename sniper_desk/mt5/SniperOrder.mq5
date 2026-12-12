@@ -8,7 +8,7 @@
 //| tombol Algo Trading menyala.                                     |
 //+------------------------------------------------------------------+
 #property copyright   "Sniper XAU Desk"
-#property version     "1.00"
+#property version     "1.01"
 #property description "Order otomatis Sniper XAU Desk (0,01 lot per sinyal)."
 
 #include <Trade/Trade.mqh>
@@ -55,7 +55,7 @@ bool SizeOk()
    double v = ValuePerDollar();
    string cur = AccountInfoString(ACCOUNT_CURRENCY);
    StringToUpper(cur);
-   double usd = StringFind(cur, "USC") == 0 ? v / 100.0 : v;
+   double usd = (StringFind(cur, "USC") == 0 || cur == "CNT") ? v / 100.0 : v;   // akun cent: USC / CNT
    bool hedging = AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING;
    return v > 0 && usd <= 0.0101 && hedging;
   }

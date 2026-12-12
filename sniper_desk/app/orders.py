@@ -23,10 +23,15 @@ def friday_close(t):
     return int(f.timestamp())                     # Jumat sesudah 16:50 -> sudah lewat, order tidak dibuat
 
 
+def cent(cur):
+    """Akun cent: mata uang USC (umum) atau CNT (E-Global)."""
+    cur = str(cur or '').upper()
+    return cur.startswith('USC') or cur == 'CNT'
+
+
 def sen(profit, spec):
-    """Hasil dalam sen: akun cent (USC) sudah sen, akun dolar dikali 100."""
-    cur = (spec or {}).get('currency', 'USC').upper()
-    return profit if cur.startswith('USC') else profit * 100
+    """Hasil dalam sen: akun cent sudah sen, akun dolar dikali 100."""
+    return profit if cent((spec or {}).get('currency', 'USC')) else profit * 100
 
 
 def spec_ok(spec):
@@ -34,7 +39,7 @@ def spec_ok(spec):
     if not spec or not spec.get('value'):
         return False
     v = float(spec['value'])
-    usd = v / 100 if str(spec.get('currency', '')).upper().startswith('USC') else v
+    usd = v / 100 if cent(spec.get('currency')) else v
     return usd <= 0.0101 and float(spec.get('vol_min') or 0.01) <= config.ORDER_LOT and spec.get('hedging') is not False
 
 
