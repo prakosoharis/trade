@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sig_id 
 """
 
 
-MIGRATE = ["ALTER TABLE orders ADD COLUMN ctx TEXT"]   # foto konteks tiap order (JSON)
+MIGRATE = ["ALTER TABLE orders ADD COLUMN ctx TEXT",   # foto konteks tiap order (JSON)
+           "ALTER TABLE signals ADD COLUMN inst TEXT DEFAULT 'XAU'", "ALTER TABLE orders ADD COLUMN inst TEXT DEFAULT 'XAU'"]
 
 
 def conn():

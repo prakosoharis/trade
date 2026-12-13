@@ -197,18 +197,20 @@ def excursion(side, open_px, open_t, close_t):
     return dict(mfe=round(open_px - r['l'], 2), mae=round(open_px - r['h'], 2))
 
 
-def rows(page=0, per=15):
+def rows(page=0, per=15, inst=''):
     c = db.conn()
-    n = c.execute('SELECT COUNT(*) FROM orders').fetchone()[0]
+    w, a = (' WHERE o.inst=?', [inst]) if inst else ('', [])
+    n = c.execute('SELECT COUNT(*) FROM orders o' + w, a).fetchone()[0]
     out = []
     for o in c.execute('SELECT o.*, s.r, s.sl_dist, s.status sig_status FROM orders o LEFT JOIN signals s ON s.id=o.sig_id '
-                       'ORDER BY o.id DESC LIMIT ? OFFSET ?', (per, page * per)).fetchall():
+                       + w + ' ORDER BY o.id DESC LIMIT ? OFFSET ?', a + [per, page * per]).fetchall():
         d = dict(o)
         d['when'] = wib_s(d['created'] // 60, '%a %d %b %H:%M')
         d['state_w'] = STATE.get(d['state'], d['state'])
         d['sig_sen'] = round(d['r'] * d['sl_dist'], 1) if d['r'] is not None and d['sl_dist'] else None   # 0,01 lot cent = 1 sen per $1
         d['ctx'] = json.loads(d['ctx']) if d.get('ctx') else None
         out.append(d)
-    tot = c.execute("SELECT COUNT(*) n, SUM(profit_sen) s FROM orders WHERE state='tutup'").fetchone()
+    w2 = ' AND inst=?' if inst else ''
+    tot = c.execute("SELECT COUNT(*) n, SUM(profit_sen) s FROM orders WHERE state='tutup'" + w2, a).fetchone()
     return dict(n=n, per=per, rows=out, closed=tot['n'], total_sen=round(tot['s'] or 0, 1),
-                open=c.execute("SELECT COUNT(*) FROM orders WHERE state='buka'").fetchone()[0])
+                open=c.execute("SELECT COUNT(*) FROM orders WHERE state='buka'" + w2, a).fetchone()[0])

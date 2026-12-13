@@ -113,10 +113,16 @@ def data():
                 gld=gld, y2=y2, context=st.get('context'), mode=config.MODE)
 
 
+@app.get('/api/instruments')
+def instrument_list():
+    from . import instruments
+    return instruments.summary()
+
+
 @app.get('/api/jurnal')
-def jurnal(riwayat: int = 0):
-    q = "SELECT * FROM signals WHERE status!='aktif'" + ('' if riwayat else " AND source!='riwayat'")
-    rows = [sig_dict(r) for r in db.conn().execute(q + ' ORDER BY exit_t').fetchall()]
+def jurnal(riwayat: int = 0, inst: str = ''):
+    q = "SELECT * FROM signals WHERE status!='aktif'" + ('' if riwayat else " AND source!='riwayat'") + (' AND inst=?' if inst else '')
+    rows = [sig_dict(r) for r in db.conn().execute(q + ' ORDER BY exit_t', [inst] if inst else []).fetchall()]
     tr = [dict(r20=r['r20'] or 0, exit_t=r['exit_t'], kind=r['kind'], cls=r['cls']) for r in rows]
     out = dict(all=backtest.stats(tr), progress=len(rows), target=100, rows=list(reversed(rows)))
     out['kind_cls'] = backtest.kind_cls(tr)
@@ -255,8 +261,8 @@ def ea_report(body: dict = Body(default={})):
 
 
 @app.get('/api/orders')
-def order_list(page: int = 0):
-    return orders.rows(max(0, page))
+def order_list(page: int = 0, inst: str = ''):
+    return orders.rows(max(0, page), inst=inst)
 
 
 @app.post('/api/telegram/test')

@@ -11,7 +11,15 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;background:var(--bg);padding:12px 16px 8px;border-bottom:1px solid var(--line);z-index:5}
 header h1{margin:0;font-size:17px}header .sub{color:var(--quiet);font-size:12px}
-nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:52px;z-index:5}
+.bars{position:sticky;top:52px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+#inst{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0}
+#inst button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;font-size:13px;white-space:nowrap;cursor:pointer}
+#inst button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.st{font-size:10px;font-weight:700;margin-left:4px;padding:1px 5px;border-radius:4px;background:var(--tint)}.st.LIVE{color:var(--good)}.st.RISET{color:var(--warn)}.st.IDE{color:var(--quiet)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;align-items:center}
+nav .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+.icard{cursor:pointer}.icard:hover{border-color:var(--accent)}
+.stages{margin:8px 0 0;padding:0;list-style:none}.stages li{padding:3px 0}
 nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
 nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
@@ -36,10 +44,12 @@ label{display:block;margin:8px 0 4px;color:var(--quiet);font-size:12px}
 </head>
 <body>
 <header><h1>Sniper XAU Desk</h1><div class="sub" id="sub">memuat…</div></header>
-<nav id="nav"></nav>
+<div class="bars"><div id="inst"></div><nav id="nav"></nav></div>
 <main id="main"></main>
 <script>
-const TABS=[['beranda','Beranda'],['sinyal','Sinyal'],['strategi','Strategi'],['chart','Chart'],['data','Data pendukung'],['jurnal','Jurnal'],['backtest','Backtest'],['pengaturan','Pengaturan']];
+const TABS=[['beranda','Beranda'],['sinyal','Sinyal'],['strategi','Strategi'],['chart','Chart'],['data','Data pendukung'],['backtest','Backtest'],['jurnal','Jurnal'],['pengaturan','Pengaturan']];
+const PER=new Set(['sinyal','strategi','chart','data','backtest']);   // menu yang isinya mengikuti instrumen terpilih
+let INSTS=[],INST=(()=>{try{return localStorage.getItem('inst')||'XAU'}catch(e){return 'XAU'}})();
 let tab=(()=>{try{return localStorage.getItem('tab')||'beranda'}catch(e){return 'beranda'}})();
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -52,7 +62,7 @@ const CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Obj
 const MX={'LOW':'Hanya risiko 1%','MEDIUM':'Risiko 1% dan 0,75%','HIGH':'Risiko 1% sampai 0,5%','VERY HIGH':'Semua sinyal (risiko 1% sampai 0,25%)'};
 const cls=c=>c?`<span class="pill ${esc(c.split(' ')[0])}">Risiko ${esc(CP[c]||c)}</span>`:'–';
 const api=(u,o)=>fetch(u,o).then(r=>r.json());
-function nav(){ $('#nav').innerHTML=TABS.map(([k,v])=>`<button class="${k===tab?'on':''}" data-k="${k}">${v}</button>`).join('');
+function nav(){ $('#nav').innerHTML=TABS.map(([k,v],i)=>(k==='sinyal'||k==='jurnal'?'<span class="sep"></span>':'')+`<button class="${k===tab?'on':''}" data-k="${k}" title="${PER.has(k)?'Isi mengikuti instrumen terpilih':'Gabungan semua instrumen'}">${v}</button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;try{localStorage.setItem('tab',tab)}catch(e){};nav();render()});}
 function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'pos':'neg'}">berjalan ${sg(s.float20)} per $20</span>`:`<span class="${s.r20>=0?'pos':'neg'}">${esc(s.status)} ${sg(s.r20)} per $20</span>`;
   return `<div class="card sig"><h3>${esc(kn(s.kind))} ${esc(s.side_w)} ${cls(s.cls)} <span class="lbl">${esc(s.source==='replay'?'replay':'')}</span></h3>
@@ -66,13 +76,29 @@ function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'
   ${s.status==='aktif'&&!s.taken?`<button class="btn" style="margin-top:8px" onclick="takeIt(${s.id},${s.entry})">Saya masuk</button>`:''}
   ${s.taken?'<div class="note pos">Ditandai: Anda masuk</div>':''}</div>`;}
 async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p===null)return;await api(`/api/signal/${id}/taken`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({price:parseFloat(String(p).replace(',','.'))})});render();}
+const instName=id=>{const x=INSTS.find(i=>i.id===id);return x?`${x.name} (${x.code})`:id};
+function instBar(){$('#inst').innerHTML=[['ALL','Semua',null]].concat(INSTS.map(x=>[x.id,x.name,x.status])).map(([id,n,st])=>
+  `<button class="${id===INST?'on':''}" onclick="selectInst('${id}')">${esc(n)}${st?`<span class="st ${st}">${st}</span>`:''}</button>`).join('');}
+function selectInst(id){INST=id;try{localStorage.setItem('inst',id)}catch(e){};instBar();render();}
+function instGrid(){return `<div class="grid">${INSTS.map(x=>`<div class="card icard" onclick="selectInst('${x.id}')"><div class="lbl">${esc(x.name)} · ${esc(x.code)} <span class="st ${x.status}">${x.status}</span></div>
+  ${x.status==='LIVE'?`<div class="big">${px(x.price)}</div><div class="note">sinyal aktif ${nm(x.active,0)} · posisi bot ${nm(x.open,0)}</div>`:
+  x.status==='IDE'?`<div class="val">Belum mulai</div><div class="note">tahap pertama: ${esc(x.stages[0].toLowerCase())}</div>`:
+  `<div class="val">Tahap ${x.stage+1} dari ${x.stages.length}</div><div class="note">${esc(x.stages[x.stage])}</div>`}</div>`).join('')}</div>`;}
+function stageCard(x){return `<div class="card"><div class="lbl">${esc(x.name)} · ${esc(x.code)} <span class="st ${x.status}">${x.status}</span></div>
+  <div class="big">${x.status==='RISET'?'Sedang diriset':'Masih ide'}</div><p>${esc(x.note)}</p>
+  <ol class="stages">${x.stages.map((t,i)=>`<li>${i<x.stage?'✅':i===x.stage?'▶️':'⬜'} ${esc(t)}</li>`).join('')}</ol>
+  ${x.next?`<p><b>Langkah berikutnya:</b> ${esc(x.next)}</p>`:''}
+  <div class="note">Menu Sinyal, Strategi, Chart, Data pendukung, dan Backtest khusus ${esc(x.name)} terisi setelah instrumen ini lolos backtest 2 tahun. Sebelum itu tidak ada sinyal maupun order nyata.</div></div>`;}
+async function page(){if(PER.has(tab)){if(INST==='ALL')return `<div class="card"><b>Pilih satu instrumen</b><div class="note">Menu ini khusus satu instrumen. Pilih di baris atas atau klik kartunya.</div></div>${instGrid()}`;
+  const x=INSTS.find(i=>i.id===INST);if(x&&x.status!=='LIVE')return stageCard(x);}
+  return R[tab]();}
 const modeName=m=>({replay:'putar ulang data broker',oanda:'live OANDA',mt5:'live MT5 broker'}[m]||m);
 const R={};
-R.beranda=async()=>{const d=await api('/api/beranda');const s=d.state||{};
+R.beranda=async()=>{const [d,ins]=await Promise.all([api('/api/beranda'),api('/api/instruments')]);const s=d.state||{};INSTS=ins;instBar();
   $('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}${d.telegram?'':' · Telegram belum diatur'}${d.auto_trade?' · order otomatis ON':''}`;
   const ch=s.price!=null&&s.day_open!=null?s.price-s.day_open:null, rg=s.day_high!=null?s.day_high-s.day_low:null;
   const c=s.context||{};
-  return `<div class="grid">
+  return `<h3 style="margin-top:4px">Instrumen</h3>${instGrid()}<h3>Emas (XAUUSD) <span class="st LIVE">LIVE</span></h3><div class="grid">
   <div class="card"><div class="lbl">XAUUSD</div><div class="big">${px(s.price)}</div><div class="${ch>=0?'pos':'neg'}">${sg(ch)} dari buka hari ini</div></div>
   <div class="card"><div class="lbl">Lampu keyakinan</div><div class="val">Beli <span class="${esc(s.lamps?.beli)}">${esc(s.lamps?.beli||'–')}</span> · Jual <span class="${esc(s.lamps?.jual)}">${esc(s.lamps?.jual||'–')}</span></div>
    <div class="note">Arah besar ${esc(c.arah_besar||'?')}, Fed ${c.fed_keras==null?'?':c.fed_keras?'keras':'tidak keras'}, ETF ${esc(c.etf||'?')}${c.etf_ch!=null?` (${sg(c.etf_ch)}%)`:''}</div></div>
@@ -156,8 +182,10 @@ R.strategi=async()=>{const d=await api('/api/strategies');ARS=d.arsip||[];setTim
   return `<details class="card" data-k="${esc(s.kind)}"><summary style="cursor:pointer"><b>${esc(s.label)}</b> <span class="lbl">· ${esc(s.gaya)} · ${esc(s.arah)}</span>${r?`<div class="note">${nm(r.n,0)} trade · menang ${nm(r.win)}% · total <span class="${r.total>=0?'pos':'neg'}">${sg(r.total)}</span> per $20 · untung/rugi ${nm(r.pf,2)} · turun terdalam ${nm(r.dd)}</div>`:'<div class="note">Belum ada hasil backtest untuk strategi ini.</div>'}</summary>
   <div style="margin-top:8px"><p><b>Istilah umum:</b> ${esc(s.istilah)}</p><p><b>Bayangkan:</b> ${esc(s.bayangkan)}</p><p><b>Kapan masuk:</b> ${esc(s.masuk)}</p><p><b>SL:</b> ${esc(s.sl)}</p><p><b>Keluar:</b> ${esc(s.keluar)}</p><p><b>Kapan bagus:</b> ${esc(s.kapan)}</p><p><b>Catatan:</b> ${esc(s.catatan)}</p><p class="lbl">Chart: ${esc(s.chart)}</p></div></details>`}).join('')+
   `<h3 style="margin-top:22px">Arsip uji: semua strategi yang pernah diuji</h3><div class="note" style="margin-bottom:8px">Termasuk yang gugur, supaya ide serupa tidak perlu dicoba pakai uang sungguhan. Angka tetap seperti hasil uji di tanggalnya (aturannya ada di skrip riset, bukan di mesin aplikasi); hasil dalam dolar per trade bila risikonya $20. 2024–25 = periode latih, 2026 = periode uji.</div><div id="arsip"></div>`;};
-R.jurnal=async()=>{const d=await api('/api/jurnal');const a=d.all||{};curve('#eq',a.curve);setTimeout(()=>{drawPage('pgJurnal');OP=0;loadOrders()},0);
-  return `<div class="card"><div class="lbl">Order nyata (akun MT5)</div><div id="ordt" class="muted">Memuat…</div></div>
+const instQ=()=>INST==='ALL'?'':'inst='+encodeURIComponent(INST);
+R.jurnal=async()=>{const d=await api('/api/jurnal?'+instQ());const a=d.all||{};curve('#eq',a.curve);setTimeout(()=>{drawPage('pgJurnal');OP=0;loadOrders()},0);
+  return `<div class="note" style="margin:0 0 8px">Menampilkan: <b>${INST==='ALL'?'semua instrumen':esc(instName(INST))}</b> · ganti lewat pilihan instrumen di atas.</div>
+  <div class="card"><div class="lbl">Order nyata (akun MT5)</div><div id="ordt" class="muted">Memuat…</div></div>
   <div class="card"><div class="lbl">Bukti kertas</div><div class="big">${d.progress} dari ${d.target}</div><div class="note">Total ${sg(a.total)} per $20 risiko · menang ${nm(a.win)}% · turun terdalam ${nm(a.dd)}</div><div id="eq"></div></div>
   <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan besar risiko</div>${matrix(d.kind_cls,d.cls)}</div>
   <div class="card"><div class="lbl">Daftar sinyal selesai</div>${pagedTable('pgJurnal','<tr><th>Masuk</th><th>Sinyal</th><th>Risiko</th><th class="r">Hasil per $20</th></tr>',d.rows.map(r=>`<tr><td>${esc(r.entry_wib)}</td><td>${esc(kn(r.kind))} ${esc(r.side_w)}</td><td>${cls(r.cls)}</td><td class="r ${r.r20>=0?'pos':'neg'}">${sg(r.r20)}</td></tr>`),15)}</div>`;};
@@ -189,7 +217,7 @@ function renderBt(d){const a=d.all||{};curve('#bteq',a.curve);const pr=d.params|
   drawPage('pgMonth');TF={id:d.id,kind:'',cls:'',side:'',status:'',year:'',page:0,facets:null};loadTrades();}
 let TF={};
 let OP=0;const fpx=v=>Number(v).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
-async function loadOrders(){const d=await api('/api/orders?page='+OP);const n=Math.max(1,Math.ceil(d.n/d.per));
+async function loadOrders(){const d=await api('/api/orders?page='+OP+'&'+instQ());const n=Math.max(1,Math.ceil(d.n/d.per));
   $('#ordt').innerHTML=!d.n?'Belum ada order. Order dibuat otomatis saat order otomatis ON dan ada sinyal baru.':
   `<div class="note" style="margin-top:0">${d.closed} order selesai · total <span class="${d.total_sen>=0?'pos':'neg'}">${sg(d.total_sen)} sen</span> · ${d.open} masih terbuka</div>
   <div class="scroll"><table class="tt"><tr><th>Dibuat (WIB)</th><th>Sinyal</th><th>Status</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Hasil nyata (sen)</th><th class="r">Hasil sinyal (sen)</th></tr>
@@ -249,9 +277,10 @@ function autoCard(s){const e=s.ea,sp=(e&&e.spec)||{},ago=e?Math.round(Date.now()
 async function setAuto(on){if(on&&!confirm('Nyalakan order otomatis? Setiap sinyal baru akan dibuka 0,01 lot di akun MT5 Anda.'))return;
   await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auto_trade:on})});render();}
 async function saveSet(){await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modal:$('#smodal').value,notify_max_class:$('#scls').value,quiet_hours:$('#squiet').value})});render();}
-async function render(){try{$('#main').innerHTML=await R[tab]();}catch(e){$('#main').innerHTML=`<div class="card neg">Gagal memuat: ${esc(e.message)}</div>`;}
+let RT=0;   // hanya hasil klik terakhir yang ditampilkan (halaman lambat tidak menimpa yang baru)
+async function render(){const my=++RT;try{const h=await page();if(my===RT)$('#main').innerHTML=h;}catch(e){if(my===RT)$('#main').innerHTML=`<div class="card neg">Gagal memuat: ${esc(e.message)}</div>`;}
   if(tab!=='beranda'){api('/api/beranda').then(d=>$('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}`)}}
-nav();render();setInterval(()=>{if(tab==='beranda'||tab==='sinyal')render()},15000);
+api('/api/instruments').then(x=>{INSTS=x}).catch(()=>{}).finally(()=>{instBar();nav();render();});setInterval(()=>{if(tab==='beranda'||tab==='sinyal')render()},15000);
 </script>
 </body>
 </html>
