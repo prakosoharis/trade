@@ -134,10 +134,12 @@ class Bot(threading.Thread):
         super().__init__(name='tgbot')
 
     def run(self):
-        try:
-            api('setMyCommands', commands=[dict(command=c, description=d) for c, d in COMMANDS])
-        except Exception as e:
-            log.warning('menu perintah gagal dipasang: %s', type(e).__name__)
+        for _ in range(5):                       # sambungan ke Telegram kadang putus sesaat saat server baru menyala
+            try:
+                api('setMyCommands', commands=[dict(command=c, description=d) for c, d in COMMANDS])
+                break
+            except Exception as e:
+                log.warning('menu perintah gagal dipasang: %s', type(e).__name__); time.sleep(20)
         off = db.kv_get('tg_offset')
         while off is None:                       # pertama kali: lewati pesan lama supaya perintah basi tidak dijalankan
             try:
