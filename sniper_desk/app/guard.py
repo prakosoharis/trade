@@ -180,7 +180,7 @@ def _late_alerts(now, seen, e):
     for s in late_signals(now):
         if s['key'] not in seen:
             notify.send(f'PERINGATAN A5 · {NAMES["A5"]}\n{label(s["kind"])} {"BELI" if s["side"] > 0 else "JUAL"} '
-                        f'jam masuk {wib(s["t_entry"] * 60):%H:%M} WIB baru tercatat {wib(s["created"]):%H:%M} WIB '
+                        f'jam masuk {tgl(s["t_entry"] * 60)} {wib(s["t_entry"] * 60):%H:%M} WIB baru tercatat {tgl(s["created"])} {wib(s["created"]):%H:%M} WIB '
                         f'({ago(s["created"] - s["t_entry"] * 60)} terlambat); order otomatis bisa terlewat.')
     return now
 
