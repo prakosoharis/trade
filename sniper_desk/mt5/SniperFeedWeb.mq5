@@ -6,7 +6,7 @@
 //| "Allow WebRequest for listed URL" dan tambahkan alamat server.   |
 //+------------------------------------------------------------------+
 #property copyright   "Sniper XAU Desk"
-#property version     "1.10"
+#property version     "1.11"
 #property description "Pengirim harga untuk Sniper XAU Desk. Tidak pernah menempatkan order."
 
 input string InpUrl      = "https://trade.deluwang.online/api/feed"; // alamat penerima di server
@@ -83,6 +83,8 @@ int OnInit()
       return(INIT_PARAMETERS_INCORRECT);
      }
    ArrayResize(Names, ArraySize(Bases));
+   for(int i = 0; i < ArraySize(Names); i++)
+      Names[i] = "";                             // isi baru ArrayResize = NULL (bukan ""), dan NULL dibaca MT5 sebagai simbol chart
    EventSetTimer(InpSeconds);
    return(INIT_SUCCEEDED);
   }
@@ -105,6 +107,10 @@ void OnTimer()
    // riwayat sekali saat mulai, dipotong 5000 candle per kiriman
    if(!HistDone)
      {
+      string list = "";
+      for(int i = 0; i < ArraySize(Bases); i++)
+         list += " " + Bases[i] + "=" + (Names[i] == "" ? "-" : Names[i]);
+      Print("SniperFeedWeb: simbol", list);
       int total = InpHistDays * 1440;
       bool ok = true;
       for(int start = total; start > 200 && ok; start -= 5000)
