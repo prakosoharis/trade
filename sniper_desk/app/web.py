@@ -260,4 +260,16 @@ def order_list(page: int = 0):
 @app.post('/api/telegram/test')
 def telegram_test():
     from . import notify
-    return dict(ok=notify.send(f'Tes Sniper XAU Desk ({wib_s(int(time.time()))} WIB): bot tersambung, sinyal akan dikirim ke sini.'))
+    return dict(ok=notify.send(f'Tes Sniper XAU Desk ({wib_s(int(time.time() // 60))} WIB): bot tersambung, sinyal akan dikirim ke sini.'))
+
+
+@app.get('/api/guard')
+def guard_status():
+    from . import guard
+    return guard.status()
+
+
+@app.post('/api/guard/report')
+def guard_report():
+    from . import guard, notify
+    return dict(ok=notify.send(guard.weekly_text(time.time())))

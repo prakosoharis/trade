@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 
-from . import config, db, notify, orders
+from . import config, db, guard, notify, orders
 from .engine.core import Ctx, Market
 from .engine.rules import detect, lot_for, track
 from .sources import mt5file, oanda, public, replay
@@ -27,7 +27,7 @@ class Worker(threading.Thread):
 
     def __init__(self):
         super().__init__(name='worker')
-        self.ctx = None; self.ctx_at = 0; self.public_at = 0; self.last_detect = None; self.xmkt_at = 0; self.btc_at = 0
+        self.ctx = None; self.ctx_at = 0; self.public_at = 0; self.last_detect = None; self.xmkt_at = 0; self.btc_at = 0; self.guard_at = 0
 
     # ---------- harga ----------
     def now(self):
@@ -177,6 +177,8 @@ class Worker(threading.Thread):
                 if self.last_detect is None or now // 15 != self.last_detect // 15:
                     self.last_detect = now
                     self.run_detect(now)
+                if config.MODE == 'mt5' and time.time() - self.guard_at >= 60:
+                    self.guard_at = time.time(); guard.tick()
             except Exception:
                 log.exception('putaran gagal')
             time.sleep(0.2 if config.MODE == 'replay' else 10)

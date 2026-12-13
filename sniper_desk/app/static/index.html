@@ -207,16 +207,23 @@ async function loadTrades(){const q=new URLSearchParams({kind:TF.kind,cls:TF.cls
   const n=Math.max(1,Math.ceil(sm.n/d.per));
   $('#trt').innerHTML=`<div class="scroll"><table class="tt"><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Risiko</th><th>Keluar</th><th class="r">per $20</th></tr>${d.rows.map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(kn(t.kind))} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(EXN[t.status]||t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div>`+
    (n>1?`<div class="pager"><button onclick="TF.page--;loadTrades()" ${TF.page===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${TF.page+1} dari ${n}</span><button onclick="TF.page++;loadTrades()" ${TF.page>=n-1?'disabled':''}>Berikutnya ›</button></div>`:'');}
-R.pengaturan=async()=>{const s=await api('/api/settings');
+R.pengaturan=async()=>{const [s,g]=await Promise.all([api('/api/settings'),api('/api/guard')]);
   return `<div class="card"><label>Modal (USD)</label><input id="smodal" type="number" value="${esc(s.modal)}">
   <label>Sinyal yang dikirim ke Telegram</label><select id="scls">${CLS.map(c=>`<option value="${c}" ${c===s.notify_max_class?'selected':''}>${MX[c]}</option>`).join('')}</select>
   <label>Jam tenang (WIB, contoh 00-05)</label><input id="squiet" value="${esc(s.quiet_hours)}">
   <div style="margin-top:10px"><button class="btn" onclick="saveSet()">Simpan</button></div>
   <div class="note">Besar risiko per sinyal: 1% modal untuk sinyal paling meyakinkan, lalu 0,75%, 0,5%, dan 0,25% untuk yang paling meragukan. Dasarnya di menu Strategi.</div></div>
-  ${autoCard(s)}
+  ${autoCard(s)}${healthCard(g)}
   <div class="card"><div class="lbl">Sambungan</div><table><tr><td>Mode</td><td class="r val">${esc(s.mode)}</td></tr><tr><td>MT5</td><td class="r val">${s.mt5?(s.mt5.connected?'tersambung':'tidak tersambung')+' · '+esc(s.mt5.server||'')+' · '+esc(s.mt5.gold||''):'belum ada data dari EA'}</td></tr><tr><td>OANDA</td><td class="r val">${s.oanda?'terpasang':'belum (isi OANDA_TOKEN di .env)'}</td></tr>
   <tr><td>Telegram</td><td class="r val">${s.telegram?'terpasang · <button class="btn" onclick="tgTest(this)">Kirim pesan tes</button> <span id="tgres"></span>':'belum (isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di .env)'}</td></tr></table></div>`;};
 async function tgTest(b){b.disabled=true;$('#tgres').textContent='mengirim…';const d=await api('/api/telegram/test',{method:'POST'});$('#tgres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi sebentar';b.disabled=false;}
+function healthCard(g){const t=g.checked?new Date(g.checked*1000+25200000).toISOString().slice(11,19):null;
+  const lamp=o=>o===true?'<span class="pill pos">sehat</span>':o===false?'<span class="pill neg">rusak</span>':'<span class="pill muted">tidak dicek</span>';
+  return `<div class="card"><div class="lbl">Kesehatan sistem (Mata Kedua)</div>
+  <table>${(g.items||[]).map(i=>`<tr><td><b>${esc(i.key)}</b> ${esc(i.name)}<div class="note" style="margin-top:2px">${esc(i.detail)}</div></td><td class="r">${lamp(i.ok)}</td></tr>`).join('')}</table>
+  <div class="note">${t?'Dicek tiap menit, terakhir '+t+' WIB.':'Belum dicek: penjaga berjalan tiap menit di mode MT5.'} Kerusakan dikabarkan ke Telegram (tetap dikirim di jam tenang), diulang tiap 60 menit sampai pulih. Laporan pagi 06:30 WIB tiap hari pasar, rapor Minggu 19:00 WIB.</div>
+  <div style="margin-top:8px"><button class="btn" onclick="guardReport(this)">Kirim rapor sekarang</button> <span id="grres" class="note"></span></div></div>`;}
+async function guardReport(b){b.disabled=true;$('#grres').textContent='mengirim…';const d=await api('/api/guard/report',{method:'POST'});$('#grres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi sebentar';b.disabled=false;}
 function autoCard(s){const e=s.ea,sp=(e&&e.spec)||{},ago=e?Math.round(Date.now()/1000-e.seen):null;
   const live=ago!==null&&ago<60;
   return `<div class="card"><div class="lbl">Order otomatis (akun MT5)</div><div class="big ${s.auto_trade?'pos':''}">${s.auto_trade?'ON':'OFF'}</div>

@@ -1,0 +1,258 @@
+# Mata Kedua: penjaga kesehatan tiap menit (A1–A8), laporan pagi, dan rapor Minggu ke Telegram.
+# Penjaga hanya melapor; tidak pernah mematikan order otomatis.
+import logging
+import time
+from datetime import datetime, timedelta
+
+from . import db, notify, orders
+from .engine.core import NY
+from .strategies import label
+
+log = logging.getLogger('guard')
+
+NAMES = {'A1': 'EA harga mengirim', 'A2': 'EA order melapor', 'A3': 'MT5 tersambung dan harga emas bergerak',
+         'A4': 'Algo Trading menyala', 'A5': 'Sinyal tercatat tepat waktu', 'A6': 'Harga pasar lain masuk akal',
+         'A7': 'EA mengambil order', 'A8': 'Posisi MT5 cocok dengan Jurnal'}
+GRACE = {'A3': 120, 'A8': 180}                    # detik rusak berturut-turut sebelum dikabarkan
+REMIND = 3600                                     # pengingat tiap 60 menit selama belum pulih
+RANGES = {'XAG_USD': ('Perak', 10, 200), 'EUR_USD': ('Euro', 0.5, 2), 'GBP_USD': ('Pound', 0.5, 2.5),
+          'USD_JPY': ('Yen', 50, 300), 'USD_CAD': ('Dolar Kanada', 0.8, 2), 'USD_CHF': ('Franc Swiss', 0.4, 2)}
+LATE_MIN = {'T1': 90}                             # T1 baru bisa dihitung sesudah candle harian tutup + jeda harian
+COST_MAX, DD_MAX, SKIP_MAX = 3.0, 666.0, 0.10     # batas tanda merah rapor (sen per trade, sen, porsi order)
+
+
+def nf(v, d=1, sign=False):
+    s = f'{v:{"+" if sign else ""},.{d}f}'
+    return s.replace(',', 'X').replace('.', ',').replace('X', '.')
+
+
+def ago(sec):
+    sec = max(0, int(sec))
+    return f'{sec} detik' if sec < 120 else f'{sec // 60} menit' if sec < 7200 else f'{sec // 3600} jam'
+
+
+def wib(ts):
+    return datetime.utcfromtimestamp(ts) + timedelta(hours=7)
+
+
+BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+
+def tgl(ts):
+    w = wib(ts)
+    return f'{w.day} {BULAN[w.month - 1]}'
+
+
+def market_open(ts):
+    """Emas buka Minggu 18:00 – Jumat 17:00 New York, jeda harian 17:00–18:00, tutup 25 Des dan 1 Jan."""
+    d = datetime.fromtimestamp(ts, NY)
+    if (d.month, d.day) in ((12, 25), (1, 1)):
+        return False
+    wd, h = d.weekday(), d.hour
+    if wd == 5 or (wd == 6 and h < 18) or (wd == 4 and h >= 17):
+        return False
+    return h != 17
+
+
+def is_open(now):
+    return market_open(now) and market_open(now - 300)   # 5 menit pertama sesudah buka belum dinilai
+
+
+# ---------- pemeriksaan ----------
+def checks(now):
+    """Hasil A1–A8: ok True (sehat) / False (rusak) / None (tidak dicek), plus keterangan."""
+    c = db.conn(); op = is_open(now); auto = orders.enabled()
+    mt5 = db.kv_get('mt5') or {}; ea = db.kv_get('ea') or {}; spec = ea.get('spec') or {}
+    R = {}
+    closed = (None, 'pasar tutup')
+
+    if not op:
+        R['A1'] = closed
+    else:
+        a = now - (mt5.get('received') or 0)
+        R['A1'] = (a <= 120, f'kiriman harga terakhir {ago(a)} lalu')
+
+    if not auto:
+        R['A2'] = (None, 'order otomatis OFF')
+    elif not op:
+        R['A2'] = closed
+    else:
+        a = now - (ea.get('seen') or 0)
+        R['A2'] = (a <= 60, f'laporan EA terakhir {ago(a)} lalu')
+    ea_alive = ea.get('seen') and now - ea['seen'] <= 60
+
+    if not op:
+        R['A3'] = closed
+    elif R['A1'][0] is False:
+        R['A3'] = (None, 'menunggu EA harga (A1)')
+    else:
+        lag = int(now // 60) - (db.last_t('XAU', 'M1') or 0)
+        if mt5.get('connected') is False:
+            R['A3'] = (False, 'MT5 tertulis tidak tersambung ke broker')
+        else:
+            R['A3'] = (lag <= 3, f'candle emas terakhir {ago(lag * 60)} lalu')
+
+    if not auto:
+        R['A4'] = (None, 'order otomatis OFF')
+    elif not ea_alive:
+        R['A4'] = (None, 'menunggu EA order (A2)')
+    else:
+        R['A4'] = (spec.get('trade_allowed') is not False, 'menyala' if spec.get('trade_allowed') is not False
+                   else 'Algo Trading mati di MT5: order tidak bisa dibuka')
+
+    late = late_signals(now)
+    R['A5'] = (not late, f'{len(late)} sinyal telat dalam 24 jam terakhir' if late else 'semua sinyal 24 jam terakhir tepat waktu')
+
+    if not op:
+        R['A6'] = closed
+    else:
+        R['A6'] = others_ok(c)
+
+    if not ea_alive:
+        R['A7'] = (None, 'menunggu EA order (A2)')
+    else:
+        stuck = c.execute("SELECT kind, side, created FROM orders WHERE state='baru' AND created<? ORDER BY id",
+                          (now - 120,)).fetchall()
+        R['A7'] = (not stuck, 'semua order sudah diambil EA' if not stuck else
+                   f'{label(stuck[0]["kind"])} {"BELI" if stuck[0]["side"] > 0 else "JUAL"} belum dibuka EA sejak '
+                   f'{ago(now - stuck[0]["created"])} lalu (cek tab Experts: DITAHAN?)')
+
+    if not ea_alive:
+        R['A8'] = (None, 'menunggu EA order (A2)')
+    else:
+        n_db = c.execute("SELECT COUNT(*) FROM orders WHERE state='buka'").fetchone()[0]
+        n_mt5 = int(ea.get('positions') or 0)
+        R['A8'] = (n_db == n_mt5, f'MT5 {n_mt5} posisi, Jurnal {n_db} order terbuka')
+    return R
+
+
+def late_signals(now):
+    out = []
+    for r in db.conn().execute("SELECT key, kind, side, t_entry, created FROM signals WHERE source!='riwayat' AND created>?",
+                               (now - 86400,)).fetchall():
+        if r['created'] - r['t_entry'] * 60 > LATE_MIN.get(r['kind'], 15) * 60:
+            out.append(dict(r))
+    return out
+
+
+def others_ok(c):
+    gold = c.execute("SELECT t, c FROM candles WHERE sym='XAU' AND tf='M1' ORDER BY t DESC LIMIT 1").fetchone()
+    bad = []
+    for sym, (name, lo, hi) in RANGES.items():
+        r = c.execute("SELECT t, c FROM candles WHERE sym=? AND tf='H1' ORDER BY t DESC LIMIT 1", (sym,)).fetchone()
+        if r is None:
+            bad.append(f'{name} tidak ada data')
+        elif not lo <= r['c'] <= hi or (gold and abs(r['c'] - gold['c']) < 0.005 * gold['c']):
+            bad.append(f'{name} {nf(r["c"], 4)} tidak masuk akal')
+        elif gold and gold['t'] - r['t'] > 180:
+            bad.append(f'{name} berhenti sejak {ago((gold["t"] - r["t"]) * 60)} lalu')
+    return (not bad, '; '.join(bad) if bad else 'perak dan 5 mata uang wajar')
+
+
+# ---------- kabar ----------
+def tick(now=None):
+    now = now or time.time()
+    st = db.kv_get('guard') or {}
+    res = checks(now)
+    for k, (ok, detail) in res.items():
+        p = st.get(k) or {}
+        e = dict(ok=ok, detail=detail, since=p.get('since', now) if p.get('ok') == ok else now, sent=p.get('sent', 0))
+        if ok is False:
+            if k == 'A5':
+                e['sent'] = _late_alerts(now, p.get('keys', []), e)
+            elif not e['sent'] and now - e['since'] >= GRACE.get(k, 0):
+                notify.send(f'PERINGATAN {k} · {NAMES[k]}\n{detail}'); e['sent'] = now
+            elif e['sent'] and now - e['sent'] >= REMIND:
+                notify.send(f'MASIH RUSAK {k} · {NAMES[k]} (sejak {ago(now - e["since"])} lalu)\n{detail}'); e['sent'] = now
+        else:
+            if ok is True and p.get('ok') is False and p.get('sent') and k != 'A5':
+                notify.send(f'PULIH {k} · {NAMES[k]}\n{detail}')
+            e['sent'] = 0                         # None (pasar tutup / tidak dicek): diam, dinilai ulang saat buka
+        if k == 'A5':
+            e['keys'] = [s['key'] for s in late_signals(now)]
+        st[k] = e
+    st['checked'] = now
+    db.kv_set('guard', st)
+    _scheduled(now, res)
+
+
+def _late_alerts(now, seen, e):
+    for s in late_signals(now):
+        if s['key'] not in seen:
+            notify.send(f'PERINGATAN A5 · {NAMES["A5"]}\n{label(s["kind"])} {"BELI" if s["side"] > 0 else "JUAL"} '
+                        f'jam masuk {wib(s["t_entry"] * 60):%H:%M} WIB baru tercatat {wib(s["created"]):%H:%M} WIB '
+                        f'({ago(s["created"] - s["t_entry"] * 60)} terlambat); order otomatis bisa terlewat.')
+    return now
+
+
+def _scheduled(now, res):
+    w = wib(now); day = w.strftime('%Y-%m-%d')
+    if w.hour == 6 and w.minute >= 30 and market_open(now) and db.kv_get('guard_morning') != day:
+        db.kv_set('guard_morning', day); notify.send(morning_text(now, res))
+    if w.weekday() == 6 and w.hour == 19 and db.kv_get('guard_week') != day:
+        db.kv_set('guard_week', day); notify.send(weekly_text(now))
+
+
+def morning_text(now, res):
+    bad = [k for k, (ok, _) in res.items() if ok is False]
+    head = (f'Laporan pagi {tgl(now)}: SEHAT, semua pemeriksaan lolos.' if not bad else
+            f'Laporan pagi {tgl(now)}: ADA MASALAH di ' + ', '.join(f'{k} ({NAMES[k]})' for k in bad) + '.')
+    ea = db.kv_get('ea') or {}; spec = ea.get('spec') or {}; c = db.conn()
+    gold = c.execute("SELECT c FROM candles WHERE sym='XAU' AND tf='M1' ORDER BY t DESC LIMIT 1").fetchone()
+    day = c.execute("SELECT COUNT(*) n, SUM(profit_sen) s FROM orders WHERE state='tutup' AND close_t>?", (now - 86400,)).fetchone()
+    lines = [head,
+             f'Emas {nf(gold["c"], 2) if gold else "–"} · order otomatis {"ON" if orders.enabled() else "OFF"} · '
+             f'posisi bot terbuka {ea.get("positions", 0)} · saldo {nf(ea.get("balance") or 0, 2)} {spec.get("currency", "")}',
+             f'24 jam terakhir: {day["n"]} order selesai, hasil {nf(day["s"] or 0, 1, True)} sen.']
+    return '\n'.join(lines)
+
+
+def weekly_text(now):
+    c = db.conn()
+    rows = [dict(r) for r in c.execute(
+        "SELECT o.kind, o.profit_sen, o.close_t, s.r, s.sl_dist FROM orders o LEFT JOIN signals s ON s.id=o.sig_id "
+        "WHERE o.state='tutup' ORDER BY o.close_t").fetchall()]
+    for r in rows:
+        r['sig'] = r['r'] * r['sl_dist'] if r['r'] is not None and r['sl_dist'] else None   # 0,01 lot cent = 1 sen per $1
+    week = [r for r in rows if (r['close_t'] or 0) >= now - 7 * 86400]
+    red = []
+
+    def line(name, xs):
+        real = sum(r['profit_sen'] or 0 for r in xs); sig = sum(r['sig'] or 0 for r in xs if r['sig'] is not None)
+        if xs and abs(sig) >= 3 and real * sig < 0:
+            red.append(f'C1 {name}: hasil nyata berlawanan arah dengan sinyal')
+        return f'{len(xs)} order · nyata {nf(real, 1, True)} · sinyal {nf(sig, 1, True)} sen'
+
+    out = [f'Rapor mingguan order nyata ({tgl(now - 6 * 86400)}–{tgl(now)})']
+    if not rows:
+        out.append('Belum ada order selesai.')
+    else:
+        out += [f'Minggu ini: {line("minggu ini", week)}', f'Total: {line("total", rows)}', 'Per strategi (total):']
+        for k in sorted({r['kind'] for r in rows}):
+            out.append(f'• {label(k)}: {line(label(k), [r for r in rows if r["kind"] == k])}')
+        both = [r for r in rows if r['sig'] is not None]
+        cost = sum(r['sig'] - (r['profit_sen'] or 0) for r in both) / len(both) if both else 0
+        if cost > COST_MAX:
+            red.append(f'C2 biaya+selip {nf(cost, 1)} sen per trade, di atas {nf(COST_MAX, 0)}')
+        out.append(f'C2 biaya+selip rata-rata: {nf(cost, 1)} sen per trade (batas {nf(COST_MAX, 0)})')
+        eq = pk = 0.0
+        for r in rows:
+            eq += r['profit_sen'] or 0; pk = max(pk, eq)
+        if pk - eq > DD_MAX:
+            red.append(f'C3 turun {nf(pk - eq, 0)} sen dari puncak, melewati patokan backtest {nf(DD_MAX, 0)}')
+        out.append(f'C3 turun dari puncak: {nf(pk - eq, 1)} sen (patokan backtest {nf(DD_MAX, 0)})')
+    n_all = c.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
+    n_skip = c.execute("SELECT COUNT(*) FROM orders WHERE state IN ('lewat','gagal')").fetchone()[0]
+    why = c.execute("SELECT msg, COUNT(*) n FROM orders WHERE state IN ('lewat','gagal') GROUP BY msg ORDER BY n DESC LIMIT 3").fetchall()
+    if n_all and n_skip / n_all > SKIP_MAX:
+        red.append(f'C4 {n_skip} dari {n_all} order dilewati/gagal')
+    out.append(f'C4 dilewati/gagal: {n_skip} dari {n_all} order' + (' · ' + '; '.join(f'{w["n"]}× {w["msg"] or "tanpa keterangan"}' for w in why) if why else ''))
+    out.append('TANDA MERAH:\n' + '\n'.join(red) if red else 'Tidak ada tanda merah.')
+    return '\n'.join(out)
+
+
+def status():
+    st = db.kv_get('guard') or {}
+    return dict(checked=st.get('checked'), items=[dict(key=k, name=NAMES[k], ok=(st.get(k) or {}).get('ok'),
+                                                       detail=(st.get(k) or {}).get('detail', 'belum dicek'),
+                                                       since=(st.get(k) or {}).get('since')) for k in NAMES])
