@@ -46,7 +46,7 @@ def card_text(s, prefix=''):
     lines = [f'{prefix}{label(s["kind"])} {"BELI" if s["side"] > 0 else "JUAL"} · risiko {pct}% modal',
              f'Entry {px(s["entry"])} ({wib_s(s["t_entry"])} WIB)',
              f'SL {px(s["sl"])} · {tp}',
-             f'Lot {s["lot"]:.2f}',
+             f'Lot {s["lot"]:.2f}'.replace('.', ','),
              f'Keluar: {s["exit_rule"]}',
              f'Batas telat: {s["late"]}',
              f'Kenapa: {s["why"]}',
@@ -57,4 +57,4 @@ def card_text(s, prefix=''):
 def status_text(s, prefix=''):
     r20 = (s['r'] or 0) * 20
     return (f'{prefix}Update: {label(s["kind"])} {"BELI" if s["side"] > 0 else "JUAL"} {wib_s(s["t_entry"])} selesai ({s["status"]})\n'
-            f'Keluar {px(s["exit_px"])} · hasil {r20:+.1f} per $20 risiko')
+            f'Keluar {px(s["exit_px"])} · hasil {f"{r20:+.1f}".replace(".", ",")} per $20 risiko')

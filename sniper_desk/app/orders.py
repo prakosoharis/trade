@@ -156,8 +156,8 @@ def report(body):
         spec = (db.kv_get('ea') or {}).get('spec')
         s = round(sen(float(body.get('profit') or 0), spec), 1)
         why = body.get('reason') or ''
-        if why == 'EA':                           # EA menutup: waktu habis, atau aturan keluar T1
-            why = 'aturan keluar' if o['kind'] == 'T1' else 'waktu habis'
+        if why == 'EA':                           # EA menutup: lewat Telegram, waktu habis, atau aturan keluar T1
+            why = 'ditutup lewat Telegram' if o['close_req'] == 2 else 'aturan keluar' if o['kind'] == 'T1' else 'waktu habis'
         c.execute("UPDATE orders SET state='tutup', close_px=?, close_t=?, profit=?, profit_sen=?, reason=?, updated=? WHERE id=?",
                   (body.get('price'), body.get('time') or now, body.get('profit'), s, why, now, o['id']))
         try:

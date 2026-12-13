@@ -204,6 +204,10 @@ def morning_text(now, res):
              f'Emas {nf(gold["c"], 2) if gold else "–"} · order otomatis {"ON" if orders.enabled() else "OFF"} · '
              f'posisi bot terbuka {ea.get("positions", 0)} · saldo {nf(ea.get("balance") or 0, 2)} {spec.get("currency", "")}',
              f'24 jam terakhir: {day["n"]} order selesai, hasil {nf(day["s"] or 0, 1, True)} sen.']
+    if not orders.enabled():
+        ch = db.kv_get('auto_changed') or {}
+        since = f' sejak {tgl(ch["t"])} {wib(ch["t"]):%H:%M} WIB (dimatikan lewat {ch.get("by", "?")})' if ch.get('t') else ''
+        lines.append(f'PENGINGAT: order otomatis masih OFF{since}. Ketik /on untuk menyalakan.')
     return '\n'.join(lines)
 
 

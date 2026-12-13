@@ -237,6 +237,8 @@ def set_settings(body: dict = Body(default={})):
     if 'quiet_hours' in body:
         s['quiet_hours'] = str(body['quiet_hours'])
     if 'auto_trade' in body:
+        if bool(body['auto_trade']) != orders.enabled():
+            db.kv_set('auto_changed', dict(on=bool(body['auto_trade']), t=int(time.time()), by='aplikasi'))
         s['auto_trade'] = bool(body['auto_trade'])
     db.kv_set('settings', s)
     return get_settings()
