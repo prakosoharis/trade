@@ -68,7 +68,9 @@ def xmkt():
         if len(h) == 2:
             out[sym] = dict(price=h[0]['c'], ch1h=round((h[0]['c'] / h[1]['c'] - 1) * 100, 3))
     w = {'EUR_USD': -0.576, 'USD_JPY': 0.136, 'GBP_USD': -0.119, 'USD_CAD': 0.091, 'USD_SEK': 0.042, 'USD_CHF': 0.036}
-    if all(k in out for k in w):
-        out['DXY'] = dict(ch1h=round(sum(v * out[k]['ch1h'] for k, v in w.items()), 3))
+    have = {k: v for k, v in w.items() if k in out}
+    if 'EUR_USD' in have:                         # broker tanpa USDSEK (bobot 4%): hitung dari pasangan yang ada, bobot disesuaikan
+        tot = sum(abs(v) for v in w.values()) / sum(abs(v) for v in have.values())
+        out['DXY'] = dict(ch1h=round(tot * sum(v * out[k]['ch1h'] for k, v in have.items()), 3))
     db.kv_set('xmkt', out)
     return out
