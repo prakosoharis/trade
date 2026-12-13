@@ -91,7 +91,7 @@ class Market:
             j = i; dn = self.DAYN[i]; hi = self.H[i]; lo = self.L[i]
             while j + 1 < N and self.DAYN[j + 1] == dn:
                 j += 1; hi = max(hi, self.H[j]); lo = min(lo, self.L[j])
-            if j - i >= 60:
+            if j - i >= 60 or j == N - 1:            # hari berjalan dihitung sejak candle pertama (B1 06:05 WIB tidak telat)
                 days.append(dict(dn=dn, d=EP + timedelta(dn), a=i, z=j, o=self.O[i], h=hi, l=lo, c=self.C[j]))
             i = j + 1
         for k, x in enumerate(days):
