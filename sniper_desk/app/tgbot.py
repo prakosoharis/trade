@@ -6,13 +6,14 @@ import time
 
 import requests
 
-from . import config, db, guard, notify, orders
+from . import config, db, guard, kompas, notify, orders
 from .engine.rules import px
 from .strategies import label
 
 log = logging.getLogger('tgbot')
 CONFIRM_SEC = 120
-COMMANDS = [('status', 'Kesehatan sistem, harga emas, order otomatis, posisi, saldo'),
+COMMANDS = [('kompas', 'Rambu arah trading manual saat ini (lampu × dorongan 4 jam)'),
+            ('status', 'Kesehatan sistem, harga emas, order otomatis, posisi, saldo'),
             ('posisi', 'Posisi bot yang sedang terbuka'),
             ('rapor', 'Rapor mingguan sekarang'),
             ('off', 'Matikan order otomatis (langsung)'),
@@ -83,6 +84,8 @@ def handle(text, now=None):
     cmd = (text or '').strip().split()[0].lower().split('@')[0] if (text or '').strip() else ''
     pend = db.kv_get('tg_pending') or {}
     fresh = pend.get('t', 0) >= now - CONFIRM_SEC
+    if cmd == '/kompas':
+        return kompas.text(now, f'Kompas sekarang · {guard.wib(now):%H:%M} WIB')
     if cmd == '/status':
         return status_text()
     if cmd == '/posisi':

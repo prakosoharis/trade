@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 
-from . import config, db, guard, notify, orders
+from . import config, db, guard, kompas, notify, orders
 from .engine.core import Ctx, Market
 from .engine.rules import detect, lot_for, track
 from .sources import mt5file, oanda, public, replay
@@ -178,7 +178,7 @@ class Worker(threading.Thread):
                     self.last_detect = now
                     self.run_detect(now)
                 if config.MODE == 'mt5' and time.time() - self.guard_at >= 60:
-                    self.guard_at = time.time(); guard.tick()
+                    self.guard_at = time.time(); guard.tick(); kompas.tick()
             except Exception:
                 log.exception('putaran gagal')
             time.sleep(0.2 if config.MODE == 'replay' else 10)
