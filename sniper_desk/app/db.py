@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sig_id 
 """
 
 
+MIGRATE = ["ALTER TABLE orders ADD COLUMN ctx TEXT"]   # foto konteks tiap order (JSON)
+
+
 def conn():
     c = getattr(_local, 'c', None)
     if c is None:
@@ -38,6 +41,11 @@ def conn():
         c.row_factory = sqlite3.Row
         c.execute('PRAGMA journal_mode=WAL')
         c.executescript(SCHEMA)
+        for sql in MIGRATE:
+            try:
+                c.execute(sql)
+            except sqlite3.OperationalError:          # kolom sudah ada
+                pass
         _local.c = c
     return c
 

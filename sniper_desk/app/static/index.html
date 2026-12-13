@@ -193,10 +193,21 @@ async function loadOrders(){const d=await api('/api/orders?page='+OP);const n=Ma
   $('#ordt').innerHTML=!d.n?'Belum ada order. Order dibuat otomatis saat order otomatis ON dan ada sinyal baru.':
   `<div class="note" style="margin-top:0">${d.closed} order selesai · total <span class="${d.total_sen>=0?'pos':'neg'}">${sg(d.total_sen)} sen</span> · ${d.open} masih terbuka</div>
   <div class="scroll"><table class="tt"><tr><th>Dibuat (WIB)</th><th>Sinyal</th><th>Status</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Hasil nyata (sen)</th><th class="r">Hasil sinyal (sen)</th></tr>
-  ${d.rows.map(o=>`<tr><td>${esc(o.when)}</td><td>${esc(kn(o.kind))} ${o.side>0?'BELI':'JUAL'}</td><td title="${esc(o.msg||'')}">${esc(o.state_w)}${o.reason?' · '+esc(o.reason):''}${o.msg?' · '+esc(o.msg):''}</td>
-  <td class="r">${o.open_px?fpx(o.open_px):'–'}</td><td class="r">${o.close_px?fpx(o.close_px):'–'}</td><td class="r ${o.profit_sen>=0?'pos':'neg'}">${sg(o.profit_sen)}</td><td class="r">${sg(o.sig_sen)}</td></tr>`).join('')}</table></div>`+
+  ${d.rows.map(o=>`<tr style="cursor:pointer" onclick="fotoToggle(${o.id})" title="Klik untuk rincian foto konteks"><td>${esc(o.when)} <span class="note">▸ rincian</span></td><td>${esc(kn(o.kind))} ${o.side>0?'BELI':'JUAL'}</td><td title="${esc(o.msg||'')}">${esc(o.state_w)}${o.reason?' · '+esc(o.reason):''}${o.msg?' · '+esc(o.msg):''}</td>
+  <td class="r">${o.open_px?fpx(o.open_px):'–'}</td><td class="r">${o.close_px?fpx(o.close_px):'–'}</td><td class="r ${o.profit_sen>=0?'pos':'neg'}">${sg(o.profit_sen)}</td><td class="r">${sg(o.sig_sen)}</td></tr><tr id="foto${o.id}" style="display:none"><td colspan="7">${fotoHtml(o)}</td></tr>`).join('')}</table></div>`+
   (n>1?`<div class="pager"><button onclick="OP--;loadOrders()" ${OP===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${OP+1} dari ${n}</span><button onclick="OP++;loadOrders()" ${OP>=n-1?'disabled':''}>Berikutnya ›</button></div>`:'')+
   '<div class="note">Hasil sinyal = hasil yang dihitung mesin dari harga candle (sama dengan backtest). Selisihnya dengan hasil nyata = biaya, selip harga, dan telat masuk.</div>';}
+function fotoToggle(id){const r=$('#foto'+id);if(r)r.style.display=r.style.display==='none'?'':'none';}
+const pct=(v,d=2)=>v==null?'–':(v>0?'+':'')+Number(v).toLocaleString('id-ID',{maximumFractionDigits:d})+'%';
+function fotoHtml(o){const f=o.ctx;if(!f)return '<div class="note">Belum ada foto konteks (order dibuat sebelum fitur ini ada).</div>';
+  const c=f.context||{},side=o.side>0?1:-1,row=(k,v)=>`<div><b>${k}:</b> ${v}</div>`;
+  const push=f.push4==null?'–':`${sg(f.push4)} dolar (${f.push4*side>=0?'searah':'melawan'} order)`;
+  const ev=f.event?`${esc(f.event.title)} pukul ${new Date(f.event.t*60000+25200000).toISOString().slice(11,16)} WIB`:'tidak ada rilis ±60 menit';
+  return `<div class="note" style="margin:0;line-height:1.7">`+
+   row('Sinyal',`masuk ${px(f.sig_entry)} · SL ${px(f.sig_sl)} · ${f.sig_tp?'TP '+px(f.sig_tp):'tanpa TP'} · lampu ${esc(f.lamp||'–')} · arah besar ${esc(c.arah_besar||'–')} · Fed ${c.fed_keras==null?'–':c.fed_keras?'keras':'tidak keras'} · arus ETF ${esc(c.etf||'–')}`)+
+   row('Eksekusi',f.fill_px?`terisi ${px(f.fill_px)} · selip ${f.slip==null?'–':nm(Math.abs(f.slip),2)+' dolar '+(f.slip>0?'lebih buruk':f.slip<0?'lebih baik':'(pas)')} · terbuka ${nm(f.delay_min)} menit setelah jam sinyal · biaya saat masuk ${f.cost==null?'–':nm(f.cost,2)+' dolar ('+nm(f.cost,2)+' sen)'}`:'belum dibuka EA')+
+   row('Pasar saat order dibuat',`emas ${px(f.price)} · dorongan 4 jam ${push} · ruang gerak hari ini ${f.used_pct==null?'–':f.used_pct+'% terpakai'} (${f.day_range==null?'–':nm(f.day_range)} dari rata-rata ${f.atr_day==null?'–':nm(f.atr_day)} dolar) · dolar ${pct(f.dxy_ch1h,3)} · perak ${pct(f.xag_ch1h,3)} · bitcoin ${pct(f.btc_ch1h)} sejam terakhir · berita: ${ev}`)+
+   row('Selama posisi terbuka',f.mae!=null?`paling jauh melawan ${sg(f.mae)} dolar · paling jauh searah ${sg(f.mfe)} dolar (jarak SL ${nm(f.sl_dist)} dolar)`:'diisi saat posisi ditutup')+`</div>`;}
 const EXN={SL:'kena SL',TP:'kena TP',waktu:'waktu habis',keluar:'aturan keluar'};
 async function loadTrades(){const q=new URLSearchParams({kind:TF.kind,cls:TF.cls,side:TF.side||0,status:TF.status,year:TF.year,page:TF.page,per:15});
   const d=await api(`/api/backtests/${TF.id}/trades?${q}`);if(!$('#trt'))return;const f=d.facets,sm=d.summary;

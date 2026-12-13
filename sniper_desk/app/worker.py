@@ -102,7 +102,7 @@ class Worker(threading.Thread):
                            src, 0 if fresh else 1, int(time.time())))
                 c.commit()
                 if fresh:
-                    orders.create(s, c.execute('SELECT id FROM signals WHERE key=?', (key,)).fetchone()['id'], now)
+                    orders.create(s, c.execute('SELECT id FROM signals WHERE key=?', (key,)).fetchone()['id'], now, m)
                 if fresh and notify.allowed(s['cls']) and not notify.quiet_now(now):
                     notify.send(notify.card_text(dict(s, tp=s['tp_px'], why=why), prefix))
                     c.execute('UPDATE signals SET notified=1 WHERE key=?', (key,)); c.commit()

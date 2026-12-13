@@ -1,5 +1,6 @@
 # Order otomatis ke akun MT5 lewat EA SniperOrder: satu sinyal = satu order 0,01 lot, SL/TP terpasang di broker.
 # EA bertanya ke server tiap beberapa detik (poll), server menjawab baris perintah teks; EA melapor balik (report).
+import json
 import time
 from datetime import datetime, timedelta
 
@@ -43,7 +44,36 @@ def spec_ok(spec):
     return usd <= 0.0101 and float(spec.get('vol_min') or 0.01) <= config.ORDER_LOT and spec.get('hedging') is not False
 
 
-def create(s, sid, now):
+def snapshot(s, m, now):
+    """Foto konteks saat order dibuat: sinyal, keadaan pasar, berita dekat (seperti kotak hitam pesawat)."""
+    f = dict(sig_entry=s['entry'], sig_sl=s['sl'], sig_tp=s['tp_px'], sl_dist=s['s'], lamp=s.get('lamp'),
+             context=s.get('context'), lag_min=now - s['t_entry'])
+    if m is not None and m.N:
+        last = m.N - 1; k = len(m.days) - 1
+        i4 = last
+        while i4 > 0 and m.T[i4] > m.T[last] - 240:
+            i4 -= 1
+        atr = m.atr_day(k) if k >= 14 else None
+        day = m.days[k] if k >= 0 else None
+        f.update(price=m.C[last], push4=round(m.C[last] - m.C[i4], 2), atr_day=round(atr, 2) if atr else None,
+                 day_range=round(day['h'] - day['l'], 2) if day else None,
+                 used_pct=round(100 * (day['h'] - day['l']) / atr) if day and atr else None)
+    xm = db.kv_get('xmkt') or {}; btc = db.kv_get('btc') or {}
+    f.update(dxy_ch1h=(xm.get('DXY') or {}).get('ch1h'), xag_ch1h=(xm.get('XAG_USD') or {}).get('ch1h'), btc_ch1h=btc.get('ch1h'))
+    ev = db.conn().execute('SELECT t, title FROM events WHERE t BETWEEN ? AND ? ORDER BY ABS(t - ?) LIMIT 1',
+                           (now - 60, now + 60, now)).fetchone()
+    f['event'] = dict(t=ev['t'], title=ev['title']) if ev else None
+    return f
+
+
+def _ctx_add(c, oid, **kw):
+    r = c.execute('SELECT ctx FROM orders WHERE id=?', (oid,)).fetchone()
+    f = json.loads(r['ctx']) if r and r['ctx'] else {}
+    f.update(kw)
+    c.execute('UPDATE orders SET ctx=? WHERE id=?', (json.dumps(f), oid))
+
+
+def create(s, sid, now, m=None):
     """Dipanggil pekerja saat sinyal live baru tercatat."""
     if config.MODE != 'mt5' or not enabled() or now - s['t_entry'] > LATE[s['kind']]:
         return
@@ -52,10 +82,14 @@ def create(s, sid, now):
     if close_at is not None and close_at < time.time() + 600:
         return
     c = db.conn()
-    c.execute('INSERT OR IGNORE INTO orders (sig_id,sig_key,kind,side,cls,lot,sl,tp,max_px,valid_until,close_at,state,created,updated) '
-              'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    try:
+        foto = json.dumps(snapshot(s, m, now))
+    except Exception:                             # foto tidak boleh menggagalkan order
+        foto = None
+    c.execute('INSERT OR IGNORE INTO orders (sig_id,sig_key,kind,side,cls,lot,sl,tp,max_px,valid_until,close_at,state,created,updated,ctx) '
+              'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
               (sid, f'{s["kind"]}|{s["side"]}|{s["t_entry"]}', s['kind'], s['side'], s['cls'], config.ORDER_LOT, s['sl'], s['tp_px'] or 0,
-               max_px, (s['t_entry'] + LATE[s['kind']]) * 60, close_at, 'baru', int(time.time()), int(time.time())))
+               max_px, (s['t_entry'] + LATE[s['kind']]) * 60, close_at, 'baru', int(time.time()), int(time.time()), foto))
     c.commit()
 
 
@@ -110,6 +144,10 @@ def report(body):
     if ev == 'opened' and o['state'] in ('baru', 'lewat', 'gagal'):
         c.execute("UPDATE orders SET state='buka', ticket=?, open_px=?, open_t=?, msg='', updated=? WHERE id=?",
                   (body.get('ticket'), body.get('price'), body.get('time') or now, now, o['id']))
+        try:
+            _ctx_add(c, o['id'], **fill_info(o, float(body.get('price') or 0), int(body.get('time') or now)))
+        except Exception:
+            pass
         c.commit()
         lot = f'{o["lot"]:.2f}'.replace('.', ',')
         notify.send(f'Order dibuka: {name} {lot} lot di {px(body.get("price") or 0)}\n'
@@ -122,11 +160,41 @@ def report(body):
             why = 'aturan keluar' if o['kind'] == 'T1' else 'waktu habis'
         c.execute("UPDATE orders SET state='tutup', close_px=?, close_t=?, profit=?, profit_sen=?, reason=?, updated=? WHERE id=?",
                   (body.get('price'), body.get('time') or now, body.get('profit'), s, why, now, o['id']))
+        try:
+            _ctx_add(c, o['id'], **excursion(o['side'], o['open_px'], o['open_t'], int(body.get('time') or now)))
+        except Exception:
+            pass
         c.commit()
         notify.send(f'Order ditutup ({why or "-"}): {name} di {px(body.get("price") or 0)} · hasil {f"{s:+.1f}".replace(".", ",")} sen')
     elif ev in ('skip', 'fail') and o['state'] == 'baru':
         _finish(o, 'lewat' if ev == 'skip' else 'gagal', msg=str(body.get('msg') or '')[:200])
     return dict(ok=True)
+
+
+def fill_info(o, price, t):
+    """Kualitas eksekusi: selip terhadap harga sinyal (+ = lebih buruk), jeda dari jam sinyal, biaya candle saat masuk."""
+    t_entry = int(o['sig_key'].split('|')[2])
+    f = json.loads(o['ctx']) if o['ctx'] else {}
+    out = dict(fill_px=price, delay_min=round((t - t_entry * 60) / 60, 1))
+    if f.get('sig_entry') and price:
+        out['slip'] = round(o['side'] * (price - f['sig_entry']), 2)
+    k = db.conn().execute("SELECT k FROM candles WHERE sym='XAU' AND tf='M1' AND t<=? ORDER BY t DESC LIMIT 1", (t // 60,)).fetchone()
+    if k and k['k']:
+        out['cost'] = round(k['k'], 2)
+    return out
+
+
+def excursion(side, open_px, open_t, close_t):
+    """Gerak terjauh melawan (mae, negatif) dan searah (mfe) selama posisi terbuka, dari candle M1 emas."""
+    if not open_px or not open_t:
+        return {}
+    r = db.conn().execute("SELECT MAX(h) h, MIN(l) l FROM candles WHERE sym='XAU' AND tf='M1' AND t BETWEEN ? AND ?",
+                          (open_t // 60, close_t // 60)).fetchone()
+    if r is None or r['h'] is None:
+        return {}
+    if side > 0:
+        return dict(mfe=round(r['h'] - open_px, 2), mae=round(r['l'] - open_px, 2))
+    return dict(mfe=round(open_px - r['l'], 2), mae=round(open_px - r['h'], 2))
 
 
 def rows(page=0, per=15):
@@ -139,6 +207,7 @@ def rows(page=0, per=15):
         d['when'] = wib_s(d['created'] // 60, '%a %d %b %H:%M')
         d['state_w'] = STATE.get(d['state'], d['state'])
         d['sig_sen'] = round(d['r'] * d['sl_dist'], 1) if d['r'] is not None and d['sl_dist'] else None   # 0,01 lot cent = 1 sen per $1
+        d['ctx'] = json.loads(d['ctx']) if d.get('ctx') else None
         out.append(d)
     tot = c.execute("SELECT COUNT(*) n, SUM(profit_sen) s FROM orders WHERE state='tutup'").fetchone()
     return dict(n=n, per=per, rows=out, closed=tot['n'], total_sen=round(tot['s'] or 0, 1),
