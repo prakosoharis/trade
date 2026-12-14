@@ -1,18 +1,23 @@
 # Dashboard web: 7 menu (Beranda, Sinyal, Chart, Data, Jurnal, Backtest, Pengaturan) + API JSON.
+import asyncio
 import base64
+import hashlib
+import hmac
 import json
 import os
 import secrets
 import time
+import urllib.parse
 
 from fastapi import Body, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 
 from . import backtest, config, db, orders
 from .engine.core import nyoff, wib_s
 
 app = FastAPI(title='Sniper XAU Desk')
 STATIC = os.path.join(os.path.dirname(__file__), 'static')
+NOCACHE = {'Cache-Control': 'no-cache'}   # halaman selalu dicek ke server: tampilan baru langsung terpakai, sesi habis langsung ke /masuk
 
 
 @app.middleware('http')
@@ -23,18 +28,73 @@ async def auth(request: Request, call_next):
         if not (config.FEED_TOKEN and secrets.compare_digest(tok, config.FEED_TOKEN)):
             return Response(status_code=401)
         return await call_next(request)
-    if config.DASH_PASSWORD:
+    if config.DASH_PASSWORD and request.url.path != '/masuk':
+        # masuk lewat halaman /masuk (kue sesi 30 hari); kotak sandi bawaan browser tidak dipakai lagi karena Chrome kadang tidak menampilkannya
+        ok = sesi_ok(request.cookies.get(COOKIE))
         h = request.headers.get('authorization', '')
-        ok = False
-        if h.startswith('Basic '):
+        if not ok and h.startswith('Basic '):
             try:
                 u, _, p = base64.b64decode(h[6:]).decode().partition(':')
-                ok = secrets.compare_digest(u, config.DASH_USER) and secrets.compare_digest(p, config.DASH_PASSWORD)
+                ok = sandi_ok(u, p)
             except Exception:
                 ok = False
         if not ok:
-            return Response(status_code=401, headers={'WWW-Authenticate': 'Basic realm="Sniper XAU Desk"'})
+            if request.url.path.startswith('/api/'):
+                return JSONResponse({'error': 'belum masuk'}, status_code=401)
+            return RedirectResponse('/masuk', status_code=303)
     return await call_next(request)
+
+
+COOKIE = 'sxd_masuk'
+MASUK_HARI = 30
+GAGAL = {}                                        # alamat -> waktu salah sandi (rem tebak sandi: 10 kali per 15 menit)
+
+
+def sandi_ok(u, p):
+    return secrets.compare_digest(u.strip().lower().encode(), config.DASH_USER.lower().encode()) and \
+        secrets.compare_digest(p.encode(), config.DASH_PASSWORD.encode())
+
+
+def sesi_token(exp):
+    """Tanda masuk = batas waktu + tanda tangan dari kata sandi dasbor (sandi diganti = semua sesi keluar)."""
+    sig = hmac.new(config.DASH_PASSWORD.encode(), f'{config.DASH_USER}|{exp}'.encode(), hashlib.sha256).hexdigest()
+    return f'{exp}.{sig}'
+
+
+def sesi_ok(tok):
+    exp = (tok or '').partition('.')[0]
+    return exp.isdigit() and int(exp) > time.time() and secrets.compare_digest(tok.encode(), sesi_token(int(exp)).encode())
+
+
+@app.get('/masuk')
+def masuk_page():
+    return FileResponse(os.path.join(STATIC, 'masuk.html'), headers=NOCACHE)
+
+
+@app.post('/masuk')
+async def masuk(request: Request):
+    ip = request.headers.get('cf-connecting-ip') or (request.client.host if request.client else '?')
+    now = time.time()
+    xs = [t for t in GAGAL.get(ip, []) if t > now - 900]
+    if len(xs) >= 10:
+        return RedirectResponse('/masuk?tunggu=1', status_code=303)
+    f = urllib.parse.parse_qs((await request.body()).decode(errors='ignore'))
+    if config.DASH_PASSWORD and sandi_ok((f.get('user') or [''])[0], (f.get('pass') or [''])[0]):
+        GAGAL.pop(ip, None)
+        r = RedirectResponse('/', status_code=303)
+        r.set_cookie(COOKIE, sesi_token(int(now) + MASUK_HARI * 86400), max_age=MASUK_HARI * 86400, httponly=True,
+                     samesite='lax', secure='https' in request.headers.get('cf-visitor', ''))
+        return r
+    GAGAL[ip] = xs + [now]
+    await asyncio.sleep(1)
+    return RedirectResponse('/masuk?salah=1', status_code=303)
+
+
+@app.get('/keluar')
+def keluar():
+    r = RedirectResponse('/masuk', status_code=303)
+    r.delete_cookie(COOKIE)
+    return r
 
 
 def sig_dict(r):
@@ -58,13 +118,13 @@ def sig_dict(r):
 
 @app.get('/')
 def index():
-    return FileResponse(os.path.join(STATIC, 'index.html'))
+    return FileResponse(os.path.join(STATIC, 'index.html'), headers=NOCACHE)
 
 
 @app.get('/lama')
 def index_lama():
     """Tampilan lama, cadangan selama masa transisi tampilan baru."""
-    return FileResponse(os.path.join(STATIC, 'lama.html'))
+    return FileResponse(os.path.join(STATIC, 'lama.html'), headers=NOCACHE)
 
 
 @app.post('/api/ide')

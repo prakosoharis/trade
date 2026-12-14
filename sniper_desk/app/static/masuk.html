@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Masuk · Sniper Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F4F1;--card:#FFFFFF;--ink:#14171A;--quiet:#5C6166;--line:#E1E3DE;--tint:#F3F4F1;--gold:#9A6B12;--down:#B93A2A;--down-bg:#FBE7E3}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1113;--card:#181B1E;--ink:#ECEDEA;--quiet:#A0A5A0;--line:#2A2E32;--tint:#202427;--gold:#D9AE5C;--down:#FF7D6B;--down-bg:#3A1C17}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--ink);
+  font:14px/1.45 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px}
+.brand{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
+.q{color:var(--quiet);font-size:13px;margin:0 0 14px}
+label{font-size:12px;font-weight:600;color:var(--quiet);margin-top:8px}
+input{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--tint);color:var(--ink);font:inherit;font-size:16px}
+input:focus{outline:2px solid var(--gold);outline-offset:1px}
+button{margin-top:18px;height:50px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.err{display:none;padding:10px 12px;border-radius:12px;background:var(--down-bg);color:var(--down);font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<form method="post" action="/masuk">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>Sniper Desk</div>
+  <p class="q">Masuk sekali, browser ini diingat 30 hari.</p>
+  <div class="err" id="err"></div>
+  <label for="user">Nama</label>
+  <input id="user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+  <label for="pass">Kata sandi</label>
+  <input id="pass" name="pass" type="password" autocomplete="current-password" required>
+  <button type="submit">Masuk</button>
+</form>
+<script>
+const q=new URLSearchParams(location.search),e=document.getElementById('err');
+if(q.has('salah')){e.textContent='Nama atau kata sandi salah.';e.style.display='block'}
+if(q.has('tunggu')){e.textContent='Terlalu banyak percobaan. Coba lagi 15 menit lagi.';e.style.display='block'}
+document.getElementById(q.has('salah')?'pass':'user').focus();
+</script>
+</body>
+</html>

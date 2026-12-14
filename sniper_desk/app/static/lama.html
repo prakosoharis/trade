@@ -63,7 +63,7 @@ const LOC={locale:'id-ID',priceFormatter:px};   // sumbu chart pakai koma
 const CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Object.keys(CP);
 const MX={'LOW':'Hanya risiko 1%','MEDIUM':'Risiko 1% dan 0,75%','HIGH':'Risiko 1% sampai 0,5%','VERY HIGH':'Semua sinyal (risiko 1% sampai 0,25%)'};
 const cls=c=>c?`<span class="pill ${esc(c.split(' ')[0])}">Risiko ${esc(CP[c]||c)}</span>`:'–';
-const api=(u,o)=>fetch(u,o).then(r=>r.json());
+const api=(u,o)=>fetch(u,o).then(r=>{if(r.status===401){location.href='/masuk';throw new Error('belum masuk')}return r.json()});
 function nav(){ $('#nav').innerHTML=TABS.map(([k,v],i)=>(k==='sinyal'||k==='jurnal'?'<span class="sep"></span>':'')+`<button class="${k===tab?'on':''}" data-k="${k}" title="${PER.has(k)?'Isi mengikuti instrumen terpilih':'Gabungan semua instrumen'}">${v}</button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;try{localStorage.setItem('tab',tab)}catch(e){};nav();render()});}
 function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'pos':'neg'}">berjalan ${sg(s.float20)} per $20</span>`:`<span class="${s.r20>=0?'pos':'neg'}">${esc(s.status)} ${sg(s.r20)} per $20</span>`;
