@@ -75,8 +75,12 @@ function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'
   <div class="row"><span class="lbl">Batas telat</span><span>${esc(s.late)}</span></div>
   <div class="row"><span class="lbl">Status</span>${res}</div>
   <div class="note"><b>Kenapa:</b> ${esc(s.why)}</div><div class="note"><b>Bukti:</b> ${esc(s.proof)}</div>
-  ${s.status==='aktif'&&!s.taken?`<button class="btn" style="margin-top:8px" onclick="takeIt(${s.id},${s.entry})">Saya masuk</button>`:''}
+  ${s.order?`<div class="row"><span class="lbl">Order bot</span>${orderLine(s.order)}</div>`:''}
+  ${s.status==='aktif'&&!s.taken&&!s.order?`<button class="btn" style="margin-top:8px" onclick="takeIt(${s.id},${s.entry})" title="Untuk menandai bila Anda masuk manual">Saya masuk manual</button>`:''}
   ${s.taken?'<div class="note pos">Ditandai: Anda masuk</div>':''}</div>`;}
+function orderLine(o){if(o.state==='buka')return `<span class="val">masuk ${px(o.open_px)} · tiket #${esc(o.ticket)} · <span class="${o.run_sen>=0?'pos':'neg'}">berjalan ${sg(o.run_sen)} sen</span></span>`;
+  if(o.state==='tutup')return `<span class="val">masuk ${px(o.open_px)} · selesai (${esc(o.reason||'-')}) · <span class="${o.profit_sen>=0?'pos':'neg'}">${sg(o.profit_sen)} sen</span></span>`;
+  return `<span class="${o.state==='baru'?'':'neg'}">${esc(o.state_w)}${o.msg?' · '+esc(o.msg):''}</span>`;}
 async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p===null)return;await api(`/api/signal/${id}/taken`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({price:parseFloat(String(p).replace(',','.'))})});render();}
 const instName=id=>{const x=INSTS.find(i=>i.id===id);return x?`${x.name} (${x.code})`:id};
 const cats=()=>[...new Set(INSTS.map(x=>x.cat))];   // urutan kelompok dari server

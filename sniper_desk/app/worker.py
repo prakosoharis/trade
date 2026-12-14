@@ -1,4 +1,4 @@
-# Pekerja latar: ambil harga, jalankan aturan tiap candle M15 tutup, pantau status kartu, kirim Telegram.
+# Pekerja latar: ambil harga, jalankan aturan tiap menit (putar ulang: tiap 15 menit), pantau status kartu, kirim Telegram.
 import logging
 import threading
 import time
@@ -174,7 +174,8 @@ class Worker(threading.Thread):
                         except Exception:
                             pass
                 now = self.now()
-                if self.last_detect is None or now // 15 != self.last_detect // 15:
+                step = 15 if config.MODE == 'replay' else 1   # live: tiap menit, order masuk 1–2 menit sesudah jam sinyal
+                if self.last_detect is None or now // step != self.last_detect // step:
                     self.last_detect = now
                     self.run_detect(now)
                 if config.MODE == 'mt5' and time.time() - self.guard_at >= 60:

@@ -44,6 +44,13 @@ def sig_dict(r):
     d['exit_wib'] = wib_s(d['exit_t'], '%a %d %b %H:%M') if d['exit_t'] else None
     d['r20'] = round(d['r'] * 20, 1) if d['r'] is not None else None
     d['float20'] = round(d['float_r'] * 20, 1) if d['float_r'] is not None else None
+    o = db.conn().execute('SELECT id, side, state, open_px, ticket, profit_sen, reason, msg FROM orders WHERE sig_id=?', (d['id'],)).fetchone()
+    if o:                                         # order nyata bot untuk sinyal ini (0,01 lot cent: $1 gerak = 1 sen)
+        o = dict(o, state_w=orders.STATE.get(o['state'], o['state']))
+        if o['state'] == 'buka' and o['open_px']:
+            last = db.conn().execute("SELECT c FROM candles WHERE sym='XAU' AND tf='M1' ORDER BY t DESC LIMIT 1").fetchone()
+            o['run_sen'] = round(o['side'] * (last['c'] - o['open_px']), 1) if last else None
+    d['order'] = o
     return d
 
 
