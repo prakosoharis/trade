@@ -2,293 +2,466 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sniper XAU Desk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sniper Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1c1a;--quiet:#6b6862;--line:#e3e0da;--accent:#2f6fd6;--good:#1f8a4c;--bad:#c4372c;--warn:#b7791f;--tint:#eeece7}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1d;--ink:#ecebe8;--quiet:#a19e98;--line:#33322f;--accent:#6aa0ff;--good:#4cc27e;--bad:#ff6b5e;--warn:#e0a640;--tint:#2a2a27}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;background:var(--bg);padding:12px 16px 8px;border-bottom:1px solid var(--line);z-index:5}
-header h1{margin:0;font-size:17px}header .sub{color:var(--quiet);font-size:12px}
-.bars{position:sticky;top:52px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-#inst{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;align-items:center}
-#inst .cat{font-size:11px;color:var(--quiet);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-#inst .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
-#inst button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;font-size:13px;white-space:nowrap;cursor:pointer}
-#inst button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
-.st{font-size:10px;font-weight:700;margin-left:4px;padding:1px 5px;border-radius:4px;background:var(--tint)}.st.LIVE{color:var(--good)}.st.RISET{color:var(--warn)}.st.IDE{color:var(--quiet)}
-nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;align-items:center}
-nav .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
-.icard{cursor:pointer}.icard:hover{border-color:var(--accent)}
-.stages{margin:8px 0 0;padding:0;list-style:none}.stages li{padding:3px 0}
-nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
-nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.grid.fill{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-.lbl{color:var(--quiet);font-size:12px}.big{font-size:22px;font-weight:600}.val{font-weight:600}
-.pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;border:1px solid var(--line)}
-.LOW{color:var(--good)}.MEDIUM{color:var(--accent)}.HIGH{color:var(--warn)}.VERY{color:var(--bad)}
-.hijau{color:var(--good)}.kuning{color:var(--warn)}.merah{color:var(--bad)}
-.pos{color:var(--good)}.neg{color:var(--bad)}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--quiet);font-weight:500}
-.tt td,.tt th{padding:9px 12px}.tt td:first-child,.tt th:first-child{padding-left:0}.tt td.r,.tt th.r{padding-right:0}.scroll{overflow-x:auto}
-.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--quiet)}.pager button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}.pager button:disabled{opacity:.4;cursor:default}
-td.r,th.r{text-align:right}
-.sig h3{margin:0 0 6px;font-size:15px}.sig .row{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
-.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
-input,select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:14px}
-label{display:block;margin:8px 0 4px;color:var(--quiet);font-size:12px}
-#chart,#eq,#bteq{height:380px}#eq,#bteq{height:220px}
-.muted{color:var(--quiet)}.note{font-size:12px;color:var(--quiet);margin-top:6px}
+:root{--bg:#F3F4F1;--card:#FFFFFF;--ink:#14171A;--ink2:#3E4347;--quiet:#5C6166;--line:#E1E3DE;--line2:#ECEEE9;--tint:#F3F4F1;
+  --hero:#14171A;--hero-ink:#FFFFFF;--hero-quiet:#B9BDB8;--hero-line:#2C3135;--gold:#9A6B12;--gold-ink:#8A5E0B;--gold-bg:#F5ECD9;--gold-soft:#E2C48A;
+  --up:#137A47;--up-bar:#1A8F55;--up-bg:#E4F1E9;--up-ink:#126B3F;--down:#B93A2A;--down-bar:#C8503D;--down-bg:#FBE7E3;--down-ink:#A3321F;--down-soft:#FF9B88;--flat:#C9CCC6}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1113;--card:#181B1E;--ink:#ECEDEA;--ink2:#C9CCC6;--quiet:#A0A5A0;--line:#2A2E32;--line2:#23272A;--tint:#202427;
+  --hero:#050607;--hero-line:#2A2E32;--gold:#D9AE5C;--gold-ink:#E2C48A;--gold-bg:#2E2614;--up:#4CC27E;--up-bar:#3BAA6A;--up-bg:#16301F;--up-ink:#7FD8A3;
+  --down:#FF7D6B;--down-bar:#E0634F;--down-bg:#3A1C17;--down-ink:#FF9B88;--flat:#4A4F53}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{font-family:inherit}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:32px}
+.shell{display:flex;min-height:100vh}
+.side{width:240px;flex-shrink:0;display:flex;flex-direction:column;gap:20px;padding:24px 18px;background:var(--card);border-right:1px solid var(--line);position:sticky;top:0;height:100vh}
+.main{flex:1;min-width:0;padding:28px 32px 40px;max-width:1240px}
+.brand{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;letter-spacing:-.02em}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:12px;font-weight:600;color:var(--quiet)}
+.nav a:hover{background:var(--tint);color:var(--ink)}
+.nav a.on{background:var(--ink);color:var(--bg);font-weight:700}
+.botbox{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;font-size:12px;font-weight:700}
+.top{display:none}.tabbar{display:none}
+.mkt{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:44px;padding:0 10px 0 12px;border-radius:12px;background:var(--tint);border:1px solid var(--line);color:var(--ink);cursor:pointer;text-align:left}
+.mkt small{display:block;font-size:10px;font-weight:600;color:var(--quiet);letter-spacing:.04em}.mkt b{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.hero{background:var(--hero);color:var(--hero-ink);border-radius:22px;padding:18px;border:1px solid var(--hero-line)}
+.hero .q{color:var(--hero-quiet)}
+.stack{display:flex;flex-direction:column;gap:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:20px;align-items:start}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lbl{font-size:12px;color:var(--quiet)}.h{font-size:15px;font-weight:700}.big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:40px}
+.q{color:var(--quiet)}.up{color:var(--up)}.down{color:var(--down)}.note{font-size:12px;line-height:17px;color:var(--quiet)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.p-up{background:var(--up-bg);color:var(--up-ink)}.p-down{background:var(--down-bg);color:var(--down-ink)}.p-gold{background:var(--gold-bg);color:var(--gold-ink)}.p-q{background:var(--line2);color:var(--quiet)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--up-bar)}
+.side-tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px}
+.list{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.list>.it{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line2)}
+.list>.it:first-child{border-top:0}
+.it .t{font-size:14px;font-weight:700}.it .s{font-size:12px;color:var(--quiet)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--tint);color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:default}
+.seg{display:grid;gap:4px;padding:4px;border-radius:14px;background:var(--line2)}
+.seg button{height:36px;border:0;border-radius:10px;background:transparent;color:var(--quiet);font-size:13px;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;background:var(--tint)}
+.tile b{font-size:16px;font-weight:800}
+.bars{display:flex;gap:2px;height:110px}.bars>div{flex:1;position:relative}.bars>div>i{position:absolute;left:0;right:0;border-radius:2px}
+.meter{flex:1;height:8px;border-radius:999px;background:var(--line2);overflow:hidden}.meter>i{display:block;height:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td,.tbl th{padding:9px 8px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top}
+.tbl th{font-size:11px;font-weight:700;color:var(--quiet);letter-spacing:.03em}.tbl td.r,.tbl th.r{text-align:right}.tbl td:first-child,.tbl th:first-child{padding-left:0}.tbl td:last-child,.tbl th:last-child{padding-right:0}
+.scroll{overflow-x:auto}
+input,select,textarea{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+label.f{display:block;margin:10px 0 4px;font-size:12px;font-weight:600;color:var(--quiet)}
+details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--quiet)}
+.pager button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.pager button:disabled{opacity:.4}
+.back{display:inline-flex;align-items:center;gap:4px;height:36px;font-size:14px;font-weight:600;color:var(--quiet)}
+.overlay{position:fixed;inset:0;background:rgba(10,12,14,.45);z-index:20;display:none}
+.overlay.on{display:block}
+.sheet{position:fixed;z-index:21;background:var(--card);display:none;flex-direction:column;gap:12px;padding:16px 20px 20px;overflow-y:auto}
+.sheet.on{display:flex}
+.sheet .mi{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 10px;margin:0 -10px;border-radius:12px;cursor:pointer;background:transparent;border:0;color:var(--ink);text-align:left;width:calc(100% + 20px)}
+.sheet .mi.on{background:var(--tint)}.sheet .mi:hover{background:var(--tint)}
+.cat{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--quiet);margin-top:6px}
+#chartbox,#chartfull{width:100%}
+@media (min-width:961px){.sheet{left:24px;top:118px;width:340px;max-height:calc(100vh - 140px);border-radius:18px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.18)}.m-only{display:none!important}}
+@media (max-width:960px){
+  .side{display:none}.main{padding:16px 16px 100px}
+  .top{display:flex;flex-direction:column;gap:10px;padding:16px 16px 0}
+  .tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:10;height:calc(70px + env(safe-area-inset-bottom));padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:var(--quiet)}
+  .tabbar a.on{color:var(--gold);font-weight:700}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .d-only{display:none!important}
+  .sheet{left:0;right:0;bottom:0;max-height:85vh;border-radius:26px 26px 0 0}
+  h1{font-size:24px}
+}
 </style>
 </head>
 <body>
-<header><h1>Sniper XAU Desk</h1><div class="sub" id="sub">memuat…</div></header>
-<div class="bars"><div id="inst"></div><nav id="nav"></nav></div>
-<main id="main"></main>
+<div class="shell">
+  <aside class="side">
+    <div class="brand" style="padding:0 6px"><span id="mark1"></span>Sniper Desk</div>
+    <button class="mkt" onclick="openSheet()" aria-label="Ganti pasar"><span><small id="mktcat1">PASAR</small><b id="mktname1">Emas · XAUUSD</b></span><span id="chev1"></span></button>
+    <nav class="nav" id="snav"></nav>
+    <div class="botbox p-up" id="botbox">…</div>
+  </aside>
+  <div style="flex:1;min-width:0">
+    <div class="top">
+      <div class="row"><div class="brand"><span id="mark2"></span>Sniper Desk</div><span class="pill p-up" id="botpill" style="height:30px;padding:0 12px;border-radius:999px">…</span></div>
+      <div class="lbl" id="clock2">…</div>
+      <button class="mkt" onclick="openSheet()" aria-label="Ganti pasar" style="background:var(--card)"><span style="display:flex;align-items:center;gap:8px"><span class="lbl" style="font-weight:600">Pasar</span><b id="mktname2">Emas · XAUUSD</b><span id="mktst2"></span></span><span id="chev2"></span></button>
+    </div>
+    <main class="main" id="main"><div class="card q">Memuat…</div></main>
+  </div>
+</div>
+<nav class="tabbar" id="tabbar"></nav>
+<div class="overlay" id="ov" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Pilih pasar"></div>
 <script>
-const TABS=[['beranda','Beranda'],['sinyal','Sinyal'],['strategi','Strategi'],['chart','Chart'],['data','Data pendukung'],['backtest','Backtest'],['jurnal','Jurnal'],['pengaturan','Pengaturan']];
-const PER=new Set(['sinyal','strategi','chart','data','backtest']);   // menu yang isinya mengikuti instrumen terpilih
-let INSTS=[],INST=(()=>{try{return localStorage.getItem('inst')||'XAU'}catch(e){return 'XAU'}})();
-let tab=(()=>{try{return localStorage.getItem('tab')||'beranda'}catch(e){return 'beranda'}})();
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const px=v=>v==null?'–':Number(v).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
-const sg=v=>v==null?'–':(v>0?'+':'')+Number(v).toLocaleString('id-ID',{maximumFractionDigits:1});
-const nm=(v,d=1)=>v==null?'–':Number(v).toLocaleString('id-ID',{maximumFractionDigits:d});   // angka biasa pakai koma
-const LOC={locale:'id-ID',priceFormatter:px};   // sumbu chart pakai koma
-// Besar risiko tiap sinyal (persen modal). Kode di database tetap LOW..VERY HIGH.
+const fmt=(v,d=2,min=d)=>Number(v).toLocaleString('id-ID',{minimumFractionDigits:min,maximumFractionDigits:d});
+const px=v=>v==null?'–':fmt(v,2);
+const nm=(v,d=1)=>v==null?'–':Number(v).toLocaleString('id-ID',{maximumFractionDigits:d});
+const sg=(v,d=1)=>v==null?'–':(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d,d);
+const sen=(v,d=1)=>v==null?'–':sg(v,d)+' sen';
+const pct=(v,d=2)=>v==null?'–':(v>0?'+':v<0?'−':'')+Number(Math.abs(v)).toLocaleString('id-ID',{maximumFractionDigits:d})+'%';
+const cl=v=>v==null?'':v>0?'up':v<0?'down':'';
+const api=(u,o)=>fetch(u,o).then(r=>r.json());
+const post=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+const wibD=ts=>new Date(ts*1000+7*3600e3);   // detik UTC -> tanggal yang dibaca sebagai UTC = jam WIB
+const HARI=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const hm=ts=>{const d=wibD(ts);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')};
+const tgl=ts=>{const d=wibD(ts);return d.getUTCDate()+' '+BLN[d.getUTCMonth()]};
+const hariTgl=ts=>{const d=wibD(ts);return HARI[d.getUTCDay()]+' '+d.getUTCDate()+' '+BLN[d.getUTCMonth()]};
+const ICON={
+  mark:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>',
+  hari:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',hasil:'<path d="M5 20V11M12 20V4M19 20v-7M3 20h18"/>',
+  strategi:'<path d="M12 3L2 8l10 5 10-5z"/><path d="M2 13l10 5 10-5"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  chev:'<path d="M6 9l6 6 6-6"/>',right:'<path d="M9 6l6 6-6 6"/>',left:'<path d="M15 6l-6 6 6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',warn:'<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+const ic=(k,s=20,c='currentColor',w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+// ---------- nama strategi untuk orang awam ----------
+const NAMA={'B1':'Beli pagi','POLA GANDA':'Pola ganda','P1':'Tembus high kemarin','SMT':'Selisih emas–perak','T1':'Tren panjang'};
+const KODE={'B1':'B1','POLA GANDA':'PG','P1':'P1','SMT':'SMT','T1':'T1'};
+const SINGKAT={'B1':'Beli 06:05 WIB, tutup otomatis 20:00 WIB.','POLA GANDA':'Puncak kembar = jual, lembah kembar = beli.',
+  'P1':'Beli saat harga tutup di atas high kemarin.','SMT':'Emas buat puncak/lembah baru, perak tidak ikut.','T1':'Beli saat tutup di atas tertinggi 55 hari.'};
+const URUT=['B1','POLA GANDA','P1','SMT','T1'];
+const nama=k=>NAMA[k]||k;
 const CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Object.keys(CP);
 const MX={'LOW':'Hanya risiko 1%','MEDIUM':'Risiko 1% dan 0,75%','HIGH':'Risiko 1% sampai 0,5%','VERY HIGH':'Semua sinyal (risiko 1% sampai 0,25%)'};
-const cls=c=>c?`<span class="pill ${esc(c.split(' ')[0])}">Risiko ${esc(CP[c]||c)}</span>`:'–';
-const api=(u,o)=>fetch(u,o).then(r=>r.json());
-function nav(){ $('#nav').innerHTML=TABS.map(([k,v],i)=>(k==='sinyal'||k==='jurnal'?'<span class="sep"></span>':'')+`<button class="${k===tab?'on':''}" data-k="${k}" title="${PER.has(k)?'Isi mengikuti instrumen terpilih':'Gabungan semua instrumen'}">${v}</button>`).join('');
-  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;try{localStorage.setItem('tab',tab)}catch(e){};nav();render()});}
-function sigCard(s){ const res=s.status==='aktif'?`<span class="${s.float20>=0?'pos':'neg'}">berjalan ${sg(s.float20)} per $20</span>`:`<span class="${s.r20>=0?'pos':'neg'}">${esc(s.status)} ${sg(s.r20)} per $20</span>`;
-  return `<div class="card sig"><h3>${esc(kn(s.kind))} ${esc(s.side_w)} ${cls(s.cls)} <span class="lbl">${esc(s.source==='replay'?'replay':'')}</span></h3>
-  <div class="row"><span class="lbl">Masuk</span><span class="val">${px(s.entry)} · ${esc(s.entry_wib)} WIB</span></div>
-  <div class="row"><span class="lbl">SL / TP</span><span class="val">${px(s.sl)} / ${s.tp?px(s.tp):'tanpa TP'}</span></div>
-  <div class="row"><span class="lbl">Lot</span><span class="val">${nm(s.lot,2)} (risiko ${esc(String(s.pct).replace('.',','))}% modal)</span></div>
-  <div class="row"><span class="lbl">Keluar</span><span>${esc(s.exit_rule)}</span></div>
-  <div class="row"><span class="lbl">Batas telat</span><span>${esc(s.late)}</span></div>
-  <div class="row"><span class="lbl">Status</span>${res}</div>
-  <div class="note"><b>Kenapa:</b> ${esc(s.why)}</div><div class="note"><b>Bukti:</b> ${esc(s.proof)}</div>
-  ${s.order?`<div class="row"><span class="lbl">Order bot</span>${orderLine(s.order)}</div>`:''}
-  ${s.status==='aktif'&&!s.taken&&!s.order?`<button class="btn" style="margin-top:8px" onclick="takeIt(${s.id},${s.entry})" title="Untuk menandai bila Anda masuk manual">Saya masuk manual</button>`:''}
-  ${s.taken?'<div class="note pos">Ditandai: Anda masuk</div>':''}</div>`;}
-function orderLine(o){if(o.state==='buka')return `<span class="val">masuk ${px(o.open_px)} · tiket #${esc(o.ticket)} · <span class="${o.run_sen>=0?'pos':'neg'}">berjalan ${sg(o.run_sen)} sen</span></span>`;
-  if(o.state==='tutup')return `<span class="val">masuk ${px(o.open_px)} · selesai (${esc(o.reason||'-')}) · <span class="${o.profit_sen>=0?'pos':'neg'}">${sg(o.profit_sen)} sen</span></span>`;
-  return `<span class="${o.state==='baru'?'':'neg'}">${esc(o.state_w)}${o.msg?' · '+esc(o.msg):''}</span>`;}
-async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p===null)return;await api(`/api/signal/${id}/taken`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({price:parseFloat(String(p).replace(',','.'))})});render();}
-const instName=id=>{const x=INSTS.find(i=>i.id===id);return x?`${x.name} (${x.code})`:id};
-const cats=()=>[...new Set(INSTS.map(x=>x.cat))];   // urutan kelompok dari server
-const ibtn=(id,n,st)=>`<button class="${id===INST?'on':''}" onclick="selectInst('${id}')">${esc(n)}${st?`<span class="st ${st}">${st}</span>`:''}</button>`;
-function instBar(){$('#inst').innerHTML=ibtn('ALL','Semua')+cats().map(c=>`<span class="sep"></span><span class="cat">${esc(c)}</span>`+
-  INSTS.filter(x=>x.cat===c).map(x=>ibtn(x.id,x.name,x.status)).join('')).join('');}
-function selectInst(id){INST=id;try{localStorage.setItem('inst',id)}catch(e){};instBar();render();}
-function instGrid(){return cats().map(c=>`<div class="lbl" style="margin:10px 0 6px;font-weight:600">${esc(c)}</div><div class="grid fill">${INSTS.filter(x=>x.cat===c).map(x=>`<div class="card icard" onclick="selectInst('${x.id}')"><div class="lbl">${esc(x.name)} · ${esc(x.code)} <span class="st ${x.status}">${x.status}</span></div>
-  ${x.status==='LIVE'?`<div class="big">${px(x.price)}</div><div class="note">sinyal aktif ${nm(x.active,0)} · posisi bot ${nm(x.open,0)}</div>`:
-  x.status==='IDE'?`<div class="val">Belum mulai</div><div class="note">tahap pertama: ${esc(x.stages[0].toLowerCase())}</div>`:
-  `<div class="val">Tahap ${x.stage+1} dari ${x.stages.length}</div><div class="note">${esc(x.stages[x.stage])}</div>`}</div>`).join('')}</div>`).join('');}
-function stageCard(x){return `<div class="card"><div class="lbl">${esc(x.name)} · ${esc(x.code)} <span class="st ${x.status}">${x.status}</span></div>
-  <div class="big">${x.status==='RISET'?'Sedang diriset':'Masih ide'}</div><p>${esc(x.note)}</p>
-  <ol class="stages">${x.stages.map((t,i)=>`<li>${i<x.stage?'✅':i===x.stage?'▶️':'⬜'} ${esc(t)}</li>`).join('')}</ol>
-  ${x.next?`<p><b>Langkah berikutnya:</b> ${esc(x.next)}</p>`:''}
-  <div class="note">Menu Sinyal, Strategi, Chart, Data pendukung, dan Backtest khusus ${esc(x.name)} terisi setelah instrumen ini lolos backtest 2 tahun. Sebelum itu tidak ada sinyal maupun order nyata.</div></div>`;}
-async function page(){if(PER.has(tab)){if(INST==='ALL')return `<div class="card"><b>Pilih satu instrumen</b><div class="note">Menu ini khusus satu instrumen. Pilih di baris atas atau klik kartunya.</div></div>${instGrid()}`;
-  const x=INSTS.find(i=>i.id===INST);if(x&&x.status!=='LIVE')return stageCard(x);}
-  return R[tab]();}
-const modeName=m=>({replay:'putar ulang data broker',oanda:'live OANDA',mt5:'live MT5 broker'}[m]||m);
-const R={};
-R.beranda=async()=>{const [d,ins]=await Promise.all([api('/api/beranda'),api('/api/instruments')]);const s=d.state||{};INSTS=ins;instBar();
-  $('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}${d.telegram?'':' · Telegram belum diatur'}${d.auto_trade?' · order otomatis ON':''}`;
-  const ch=s.price!=null&&s.day_open!=null?s.price-s.day_open:null, rg=s.day_high!=null?s.day_high-s.day_low:null;
-  const c=s.context||{};
-  return `<h3 style="margin-top:4px">Instrumen</h3>${instGrid()}<h3>Emas (XAUUSD) <span class="st LIVE">LIVE</span></h3><div class="grid">
-  <div class="card"><div class="lbl">XAUUSD</div><div class="big">${px(s.price)}</div><div class="${ch>=0?'pos':'neg'}">${sg(ch)} dari buka hari ini</div></div>
-  <div class="card"><div class="lbl">Lampu keyakinan</div><div class="val">Beli <span class="${esc(s.lamps?.beli)}">${esc(s.lamps?.beli||'–')}</span> · Jual <span class="${esc(s.lamps?.jual)}">${esc(s.lamps?.jual||'–')}</span></div>
-   <div class="note">Arah besar ${esc(c.arah_besar||'?')}, Fed ${c.fed_keras==null?'?':c.fed_keras?'keras':'tidak keras'}, ETF ${esc(c.etf||'?')}${c.etf_ch!=null?` (${sg(c.etf_ch)}%)`:''}</div></div>
-  <div class="card"><div class="lbl">Dorongan 4 jam</div><div class="val ${s.push4>=0?'pos':'neg'}">${s.push4>=0?'Naik':'Turun'} ${px(Math.abs(s.push4||0))}</div>
-   <div class="note">Scalp beli ${cls(s.scalp?.beli)} · jual ${cls(s.scalp?.jual)}${s.event_today?` · hari ${esc(s.event_today)} (risiko diperkecil satu tingkat)`:''}</div></div>
-  <div class="card"><div class="lbl">Ruang gerak hari ini</div><div class="val">${px(rg)} dari normal ${px(s.atr_day)}</div><div class="note">${rg!=null&&s.atr_day?Math.round(100*rg/s.atr_day)+'% terpakai':''}</div></div></div>
-  <h3>Sinyal aktif</h3>${d.active.length?d.active.map(sigCard).join(''):'<div class="card muted">Belum ada sinyal aktif.</div>'}
-  <h3>Jadwal 36 jam ke depan</h3><div class="card">${d.calendar.length?'<table>'+d.calendar.map(e=>`<tr><td>${esc(e.wib)}</td><td>${esc(e.title)}</td><td class="r">${esc(e.impact==='High'?'besar':'sedang')}</td></tr>`).join('')+'</table>':'<span class="muted">Tidak ada rilis besar.</span>'}</div>`;};
-R.sinyal=async()=>{const a=await api('/api/signals?status=aktif'),b=await api('/api/signals?status=selesai&limit=50');
-  return `<h3>Aktif (${a.length})</h3>${a.map(sigCard).join('')||'<div class="card muted">Tidak ada.</div>'}<h3>Selesai</h3>${b.map(sigCard).join('')||'<div class="card muted">Belum ada.</div>'}`;};
-let chartTf=60;
-R.chart=async()=>{setTimeout(drawChart,0);return `<div class="card"><div style="display:flex;gap:6px;margin-bottom:8px">${[[1440,'D1'],[60,'H1'],[15,'M15'],[5,'M5']].map(([t,n])=>`<button class="pill" style="cursor:pointer;${t===chartTf?'background:var(--accent);color:#fff':''}" onclick="chartTf=${t};render()">${n}</button>`).join('')}</div><div id="chart"></div>
-  <div class="note">Garis putus-putus: atap (abu-abu) dan lantai (hijau) H1 yang belum ditembus. Panah: sinyal. Waktu dalam WIB.</div></div>`;};
-async function drawChart(){const d=await api(`/api/candles?tf=${chartTf}&n=${chartTf===1440?120:250}`);const el=$('#chart');if(!el)return;el.innerHTML='';
-  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
-  const ch=LightweightCharts.createChart(el,{autoSize:true,localization:LOC,layout:{background:{color:'transparent'},textColor:dark?'#ccc':'#333'},grid:{vertLines:{color:dark?'#2a2a27':'#eee'},horzLines:{color:dark?'#2a2a27':'#eee'}},timeScale:{timeVisible:true}});
-  const s=ch.addCandlestickSeries({upColor:'#1f8a4c',downColor:'#c4372c',borderVisible:false,wickUpColor:'#1f8a4c',wickDownColor:'#c4372c'});s.setData(d.bars);
-  (d.levels||[]).forEach(l=>s.createPriceLine({price:l.price,color:l.kind==='atap'?'#999':'#1f8a4c',lineStyle:2,lineWidth:1,title:l.kind}));
-  const tfs=chartTf*60, mk=d.signals.map(x=>({time:Math.floor((x.t_entry*60+25200)/tfs)*tfs,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#2f6fd6':'#c4372c',shape:x.side>0?'arrowUp':'arrowDown',text:kn(x.kind)}));
-  const bt=new Set(d.bars.map(b=>b.time)); s.setMarkers(mk.filter(m=>bt.has(m.time)).sort((a,b)=>a.time-b.time));
-  const last=d.signals.filter(x=>x.status==='aktif').slice(-1)[0];
-  if(last){s.createPriceLine({price:last.entry,color:'#2f6fd6',lineStyle:2,title:'entry'});s.createPriceLine({price:last.sl,color:'#c4372c',lineStyle:2,title:'SL'});if(last.tp)s.createPriceLine({price:last.tp,color:'#1f8a4c',lineStyle:2,title:'TP'});}
-  ch.timeScale().fitContent();}
-R.data=async()=>{const d=await api('/api/data');const x=d.xmkt||{};
-  const row=(n,v,u='%')=>`<tr><td>${n}</td><td class="r">${v==null?'–':sg(v)+u}</td></tr>`;
-  return `<div class="grid"><div class="card"><div class="lbl">Antarpasar, perubahan 1 jam terakhir</div><table>
-  ${row('Dolar (DXY dihitung dari 6 pasangan)',x.DXY?.ch1h)}${row('Perak',x.XAG_USD?.ch1h)}${row('Obligasi AS 2 tahun (harga)',x.USB02Y_USD?.ch1h)}${row('Obligasi AS 10 tahun (harga)',x.USB10Y_USD?.ch1h)}${row('Saham S&P 500',x.SPX500_USD?.ch1h)}${row('Minyak WTI',x.WTICO_USD?.ch1h)}${row('Bitcoin',d.btc?.ch1h)}</table>
-  <div class="note">${d.mode==='replay'?'Mode putar ulang: data antarpasar live baru terisi di mode OANDA.':'Harga obligasi naik = bunga turun = emas didukung.'}</div></div>
-  <div class="card"><div class="lbl">Harian dan mingguan</div><table>
-  <tr><td>Arah besar 3 bulan</td><td class="r val">${esc(d.context?.arah_besar||'–')}</td></tr>
-  <tr><td>Arus ETF GLD 20 hari</td><td class="r val">${d.gld?sg(d.gld.ch20)+'% ('+esc(d.gld.date)+')':'–'}</td></tr>
-  <tr><td>Bunga 2 tahun / perubahan 60 hari</td><td class="r val">${d.y2?px(d.y2.val)+'% / '+sg(d.y2.ch60):'–'}</td></tr>
-  <tr><td>Saklar Fed</td><td class="r val">${d.context?.fed_keras==null?'–':d.context.fed_keras?'keras':'tidak keras'}</td></tr>
-  <tr><td>COT spekulan (net % OI)</td><td class="r val">${d.cot?.[0]?nm(d.cot[0].net_pct)+'% ('+esc(d.cot[0].date)+')':'–'}</td></tr></table></div></div>
-  <div class="card"><div class="lbl">Jadwal rilis AS minggu ini</div><table>${(d.calendar||[]).map(e=>`<tr><td>${new Date((e.t*60+25200)*1000).toISOString().slice(5,16).replace('T',' ')}</td><td>${esc(e.title)}</td><td class="r">${esc(String(e.forecast||'').replace('.',','))}</td><td class="r">${esc(String(e.actual||'').replace('.',','))}</td></tr>`).join('')||'<tr><td class="muted">belum ada</td></tr>'}</table></div>`;};
-const KN={'POLA GANDA':'Pola ganda · Double top / double bottom','P1':'P1 · PDH breakout','B1':'B1 · Time-based long Asia–Eropa','T1':'T1 · Turtle breakout 55/20','SMT':'SMT · SMT divergence emas–perak'};
-const kn=k=>KN[k]||k;
-let openKind=null;
-function openStrat(k){openKind=k;tab='strategi';try{localStorage.setItem('tab',tab)}catch(e){};nav();render();}
-const STAT_HEAD='<tr><th></th><th class="r">trade</th><th class="r">menang</th><th class="r">total per $20</th><th class="r">untung/rugi</th><th class="r">turun terdalam</th></tr>';
-function statRows(o,lab){return Object.entries(o||{}).map(([k,v])=>`<tr><td>${lab?`<a href="#" style="color:var(--accent)" onclick="openStrat('${esc(k)}');return false">${esc(kn(k))}</a>`:esc(k)}</td><td class="r">${nm(v.n,0)}</td><td class="r">${nm(v.win)}%</td><td class="r ${v.total>=0?'pos':'neg'}">${sg(v.total)}</td><td class="r">${nm(v.pf,2)}</td><td class="r">${nm(v.dd)}</td></tr>`);}
-function statTable(o,lab){return `<table>${STAT_HEAD}${statRows(o,lab).join('')}</table>${lab?'<div class="note">Klik nama strategi untuk penjelasannya.</div>':''}`;}
-const KORDER=['POLA GANDA','SMT','P1','B1','T1'];
-function matrix(kc,byCls){if(!kc)return '<div class="note">Hasil lama: tabel strategi × besar risiko muncul sesudah "Perbarui sampai hari ini".</div>';
-  const cell=v=>v?`<td class="r"><span class="val ${v.avg>=0?'pos':'neg'}">${sg(v.avg)}</span><div class="lbl">${nm(v.n,0)} trade</div></td>`:'<td class="r muted">–</td>';
-  const ks=KORDER.filter(k=>kc[k]).concat(Object.keys(kc).filter(k=>!KORDER.includes(k)));
-  return `<div class="scroll"><table class="tt"><tr><th>Strategi</th>${CLS.map(c=>`<th class="r">${cls(c)}</th>`).join('')}</tr>
-  ${ks.map(k=>`<tr><td><a href="#" style="color:var(--accent)" onclick="openStrat('${esc(k)}');return false">${esc(kn(k))}</a></td>${CLS.map(c=>cell(kc[k][c])).join('')}</tr>`).join('')}
-  ${byCls?`<tr><td><b>Semua strategi</b></td>${CLS.map(c=>cell(byCls[c])).join('')}</tr>`:''}</table></div>
-  <div class="note">Cara baca: kolom = besar risiko yang diberikan aplikasi untuk sinyal itu (1% = paling meyakinkan, 0,25% = paling meragukan). Angka besar = rata-rata hasil satu trade, dihitung seolah semua trade berisiko $20 supaya bisa dibandingkan; angka kecil = jumlah trade. Dasar besar risiko: menu Strategi, bagian paling atas.</div>`;}
-const KELAS_INFO=`<details class="card" data-k="kelas"><summary style="cursor:pointer"><b>Besar risiko tiap sinyal (1% sampai 0,25% modal): dari mana asalnya</b></summary><div style="margin-top:8px">
-  <p>Tiap sinyal diberi besar risiko 1%, 0,75%, 0,5%, atau 0,25% modal. Makin <b>ragu</b> kita pada sinyal itu, makin kecil risikonya, jadi lot-nya makin kecil. Keraguan dihitung dari dua skor yang dijumlah:</p>
-  <p><b>1. Skor bukti (0–2)</b>, dari hasil backtest strategi itu di kondisi pasar saat ini. 0 = terbukti untung di kondisi ini, 1 = terbukti tapi lemah, 2 = tidak terbukti di kondisi ini.</p>
-  <ul style="margin:0 0 10px;padding-left:20px"><li><b>${kn('POLA GANDA')}</b>: searah arah besar 3 bulan 0, melawan 2.</li><li><b>${kn('SMT')}</b>: searah dan Fed tidak keras 0, lainnya 2.</li>
-  <li><b>${kn('P1')}</b>: arah besar naik dan Fed tidak keras 0, naik tapi Fed keras 2, arah besar turun 1.</li><li><b>${kn('B1')}</b>: arah besar naik dan Fed tidak keras 0, lainnya 2.</li><li><b>${kn('T1')}</b>: selalu 1.</li></ul>
-  <p><b>2. Skor lampu (0–2)</b>. Hijau 0 = arah besar 3 bulan dan arus ETF emas sama-sama searah sinyal. Merah 2 = keduanya melawan. Kuning 1 = selain itu.</p>
-  <table class="tt"><tr><th>Jumlah skor</th><th>Besar risiko</th><th class="r">Modal $2.000</th></tr>
-  <tr><td>0 (paling yakin)</td><td>${cls('LOW')}</td><td class="r">$20</td></tr><tr><td>1</td><td>${cls('MEDIUM')}</td><td class="r">$15</td></tr>
-  <tr><td>2</td><td>${cls('HIGH')}</td><td class="r">$10</td></tr><tr><td>3–4, atau ±15 menit dari rilis besar</td><td>${cls('VERY HIGH')}</td><td class="r">$5</td></tr></table>
-  <p><b>Contoh ${kn('B1')}.</b> Arah besar naik, Fed tidak keras, ETF masuk: bukti 0 + lampu hijau 0 = risiko 1%, yaitu $20. Arah besar turun: bukti 2 + lampu kuning/merah 1–2 = risiko 0,25%, hanya $5.</p>
-  <p class="note">Backtest membenarkan urutannya: rata-rata per trade paling besar di risiko 1% dan hampir nol di risiko 0,25%.</p></div></details>`;
-const PG={};
-function pagedTable(id,head,rows,per){PG[id]={head,rows,per,p:0};return `<div id="${id}"></div>`;}
-function drawPage(id){const g=PG[id],el=$('#'+id);if(!g||!el)return;const n=Math.max(1,Math.ceil(g.rows.length/g.per));g.p=Math.min(Math.max(g.p,0),n-1);
-  el.innerHTML=`<div class="scroll"><table class="tt">${g.head}${g.rows.slice(g.p*g.per,(g.p+1)*g.per).join('')}</table></div>`+(n>1?`<div class="pager"><button onclick="PG['${id}'].p--;drawPage('${id}')" ${g.p===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${g.p+1} dari ${n} · ${g.rows.length} baris</span><button onclick="PG['${id}'].p++;drawPage('${id}')" ${g.p>=n-1?'disabled':''}>Berikutnya ›</button></div>`:'');}
-function curve(id,pts){setTimeout(()=>{const el=$(id);if(!el||!pts||!pts.length)return;el.innerHTML='';const c=LightweightCharts.createChart(el,{autoSize:true,localization:LOC,layout:{background:{color:'transparent'},textColor:'#888'},grid:{vertLines:{visible:false},horzLines:{color:'rgba(128,128,128,.2)'}}});
-  const s=c.addLineSeries({color:'#2f6fd6',lineWidth:2});const seen={};s.setData(pts.map(([t,v])=>({time:t*60+25200,value:v})).filter(p=>!seen[p.time]&&(seen[p.time]=1)));c.timeScale().fitContent();},0);}
-let ARF='semua',ARS=[];
-const STW={dipakai:['Dipakai','pos'],dipantau:['Dipantau','kuning'],gugur:['Gugur','neg']};
-function drawArsip(){const el=$('#arsip');if(!el)return;const n=k=>ARS.filter(a=>k==='semua'||a.status===k).length;
-  const btn=(k,t)=>`<button class="pill" style="cursor:pointer;${ARF===k?'background:var(--accent);color:#fff;border-color:var(--accent)':''}" onclick="ARF='${k}';drawArsip()">${t} (${n(k)})</button>`;
-  el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${btn('semua','Semua')}${btn('dipakai','Dipakai')}${btn('dipantau','Dipantau')}${btn('gugur','Gugur')}</div>`+
-  ARS.filter(a=>ARF==='semua'||a.status===ARF).map(a=>{const [st,c]=STW[a.status]||[a.status,''],r=a.result;
-   return `<details class="card"><summary style="cursor:pointer"><b>${esc(a.name)}</b> <span class="pill ${c}">${st}</span><div class="note">${esc(a.kategori)} · diuji ${esc(a.tanggal)}</div></summary>
-   <div style="margin-top:8px"><p><b>Aturannya:</b> ${esc(a.apa)}</p><p><b>Hasil:</b> ${esc(a.hasil)}</p>${r?`<p><b>Backtest terbaru di aplikasi:</b> ${nm(r.n,0)} trade · total <span class="${r.total>=0?'pos':'neg'}">${sg(r.total)}</span> per $20 · rata-rata ${sg(r.avg)}</p>`:''}
-   <p><b>${a.status==='gugur'?'Kenapa gugur':a.status==='dipantau'?'Kenapa belum dipakai':'Kenapa dipakai'}:</b> ${esc(a.alasan)}</p><p class="lbl">Data: ${esc(a.data)}</p></div></details>`}).join('');}
-R.strategi=async()=>{const d=await api('/api/strategies');ARS=d.arsip||[];setTimeout(drawArsip,0);
-  setTimeout(()=>{if(openKind){const el=document.querySelector(`details[data-k="${openKind}"]`);if(el){el.open=true;el.scrollIntoView({block:'start'})}openKind=null}},0);
-  const bt=d.backtest?`Angka hasil diambil dari backtest tersimpan terakhir (${esc(d.backtest.created)} WIB); perbarui di menu Backtest.`:'Belum ada backtest tersimpan; jalankan di menu Backtest.';
-  return `<div class="note" style="margin-bottom:8px">Klik strategi untuk penjelasannya. ${bt}</div>`+KELAS_INFO+d.items.map(s=>{const r=s.result;
-  return `<details class="card" data-k="${esc(s.kind)}"><summary style="cursor:pointer"><b>${esc(s.label)}</b> <span class="lbl">· ${esc(s.gaya)} · ${esc(s.arah)}</span>${r?`<div class="note">${nm(r.n,0)} trade · menang ${nm(r.win)}% · total <span class="${r.total>=0?'pos':'neg'}">${sg(r.total)}</span> per $20 · untung/rugi ${nm(r.pf,2)} · turun terdalam ${nm(r.dd)}</div>`:'<div class="note">Belum ada hasil backtest untuk strategi ini.</div>'}</summary>
-  <div style="margin-top:8px"><p><b>Istilah umum:</b> ${esc(s.istilah)}</p><p><b>Bayangkan:</b> ${esc(s.bayangkan)}</p><p><b>Kapan masuk:</b> ${esc(s.masuk)}</p><p><b>SL:</b> ${esc(s.sl)}</p><p><b>Keluar:</b> ${esc(s.keluar)}</p><p><b>Kapan bagus:</b> ${esc(s.kapan)}</p><p><b>Catatan:</b> ${esc(s.catatan)}</p><p class="lbl">Chart: ${esc(s.chart)}</p></div></details>`}).join('')+
-  `<h3 style="margin-top:22px">Arsip uji: semua strategi yang pernah diuji</h3><div class="note" style="margin-bottom:8px">Termasuk yang gugur, supaya ide serupa tidak perlu dicoba pakai uang sungguhan. Angka tetap seperti hasil uji di tanggalnya (aturannya ada di skrip riset, bukan di mesin aplikasi); hasil dalam dolar per trade bila risikonya $20. 2024–25 = periode latih, 2026 = periode uji.</div><div id="arsip"></div>`;};
-const instQ=()=>INST==='ALL'?'':'inst='+encodeURIComponent(INST);
-R.jurnal=async()=>{const d=await api('/api/jurnal?'+instQ());const a=d.all||{};curve('#eq',a.curve);setTimeout(()=>{drawPage('pgJurnal');OP=0;loadOrders()},0);
-  return `<div class="note" style="margin:0 0 8px">Menampilkan: <b>${INST==='ALL'?'semua instrumen':esc(instName(INST))}</b> · ganti lewat pilihan instrumen di atas.</div>
-  <div class="card"><div class="lbl">Order nyata (akun MT5)</div><div id="ordt" class="muted">Memuat…</div></div>
-  <div class="card"><div class="lbl">Bukti kertas</div><div class="big">${d.progress} dari ${d.target}</div><div class="note">Total ${sg(a.total)} per $20 risiko · menang ${nm(a.win)}% · turun terdalam ${nm(a.dd)}</div><div id="eq"></div></div>
-  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan besar risiko</div>${matrix(d.kind_cls,d.cls)}</div>
-  <div class="card"><div class="lbl">Daftar sinyal selesai</div>${pagedTable('pgJurnal','<tr><th>Masuk</th><th>Sinyal</th><th>Risiko</th><th class="r">Hasil per $20</th></tr>',d.rows.map(r=>`<tr><td>${esc(r.entry_wib)}</td><td>${esc(kn(r.kind))} ${esc(r.side_w)}</td><td>${cls(r.cls)}</td><td class="r ${r.r20>=0?'pos':'neg'}">${sg(r.r20)}</td></tr>`),15)}</div>`;};
-let btParams=null;
-R.backtest=async()=>{const list=await api('/api/backtests');setTimeout(()=>{if(list.length)showBt(list[0].id)},0);
-  return `<div class="card"><div class="lbl">Hasil backtest tersimpan</div>${list.length?`<select id="btsel" onchange="showBt(this.value)" style="max-width:100%">${list.map(b=>`<option value="${b.id}">${esc(b.created)} WIB · ${esc(b.params.start)} s/d ${esc(b.params.end||'hari ini')} · ${sg(b.summary.total)} per $20</option>`).join('')}</select>
-  <div style="margin-top:8px"><button class="btn" id="btupd" onclick="refreshBt()">Perbarui sampai hari ini</button></div>`:'<div class="muted">Belum ada. Jalankan dengan pilihan di bawah.</div>'}
-  <div class="note">Hasil disimpan di database, jadi bisa dibuka lagi kapan saja. "Perbarui" menjalankan ulang pilihan yang sedang dibuka sampai data terbaru, lalu menyimpannya sebagai hasil baru.</div></div>
-  <details class="card"${list.length?'':' open'}><summary style="cursor:pointer"><b>Jalankan dengan pilihan baru</b></summary>
-  <div style="margin-top:8px">${['POLA GANDA','SMT','P1','B1','T1'].map(k=>`<label style="display:block;margin:4px 0;color:var(--ink)"><input type="checkbox" class="bk" value="${k}" checked> ${esc(kn(k))}</label>`).join('')}</div>
-  <div class="grid"><div><label>Mulai</label><input type="date" id="bs" value="2024-07-10"></div><div><label>Sampai (kosong = hari ini)</label><input type="date" id="be"></div>
-  <div><label>Sinyal yang diikutkan</label><select id="bc">${CLS.map(c=>`<option value="${c}" ${c==='VERY HIGH'?'selected':''}>${MX[c]}</option>`).join('')}</select></div></div>
-  <button class="btn" style="margin-top:10px" onclick="runBt()">Jalankan dan simpan</button><div class="note">Memakai mesin yang sama dengan sinyal live. Satu kali jalan bisa 20–60 detik.</div></details><div id="btout"></div>`;};
-async function refreshBt(){if(btParams)runBt(Object.assign({},btParams,{end:null}));}
-async function runBt(p){if(!p)p={kinds:[...document.querySelectorAll('.bk:checked')].map(x=>x.value),start:$('#bs').value,end:$('#be').value||null,max_class:$('#bc').value};
-  $('#btout').innerHTML='<div class="card muted">Menjalankan backtest… (20–60 detik)</div>';
-  const d=await api('/api/backtest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
-  if(d.error){$('#btout').innerHTML=`<div class="card neg">${esc(d.error)}</div>`;return;}
-  render();}
-async function showBt(id){$('#btout').innerHTML='<div class="card muted">Memuat…</div>';const d=await api('/api/backtests/'+id);if(d.error){$('#btout').innerHTML=`<div class="card neg">${esc(d.error)}</div>`;return;}btParams=d.params;renderBt(d);}
-function renderBt(d){const a=d.all||{};curve('#bteq',a.curve);const pr=d.params||{};
-  $('#btout').innerHTML=`<div class="card"><div class="lbl">Hasil · dibuat ${esc(d.created)} WIB · periode ${esc(pr.start)} s/d ${esc(pr.end||d.data_end||'hari ini')} · ${esc(MX[pr.max_class]||pr.max_class)}</div><div class="big ${a.total>=0?'pos':'neg'}">${sg(a.total)} per $20 risiko</div>
-  <div class="note">${nm(a.n,0)} trade · menang ${nm(a.win)}% · rata-rata ${sg(a.avg)} · untung/rugi ${nm(a.pf,2)} · turun terdalam ${nm(a.dd)}${d.baseline?` · masuk acak di jam dan arah yang sama: rata-rata ${sg(d.baseline.avg)}`:''}</div>
-  ${d.smt_note?`<div class="note">${esc(d.smt_note)}</div>`:''}<div id="bteq"></div></div>
-  <div class="card"><div class="lbl">2024–25 vs 2026 (lolos bila positif di keduanya dan di atas acak)</div>${statTable(d.period)}</div>
-  <div class="card"><div class="lbl">Per strategi</div>${statTable(d.kind,true)}</div><div class="card"><div class="lbl">Per strategi dan besar risiko</div>${matrix(d.kind_cls,d.cls)}</div>
-  <div class="card"><div class="lbl">Per bulan (terbaru dulu)</div>${pagedTable('pgMonth',STAT_HEAD,statRows(d.month).reverse(),12)}</div>
-  <div class="card"><div class="lbl">Trade (terbaru dulu)</div>${d.trades_partial?'<div class="note">Hasil lama ini hanya menyimpan 500 trade terbaru; tekan "Perbarui sampai hari ini" untuk daftar lengkap.</div>':''}<div id="trf"></div><div id="trs" class="note"></div><div id="trt"></div></div>`;
-  drawPage('pgMonth');TF={id:d.id,kind:'',cls:'',side:'',status:'',year:'',page:0,facets:null};loadTrades();}
-let TF={};
-let OP=0;const fpx=v=>Number(v).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
-async function loadOrders(){const d=await api('/api/orders?page='+OP+'&'+instQ());const n=Math.max(1,Math.ceil(d.n/d.per));
-  $('#ordt').innerHTML=!d.n?'Belum ada order. Order dibuat otomatis saat order otomatis ON dan ada sinyal baru.':
-  `<div class="note" style="margin-top:0">${d.closed} order selesai · total <span class="${d.total_sen>=0?'pos':'neg'}">${sg(d.total_sen)} sen</span> · ${d.open} masih terbuka</div>
-  <div class="scroll"><table class="tt"><tr><th>Dibuat (WIB)</th><th>Sinyal</th><th>Status</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Hasil nyata (sen)</th><th class="r">Hasil sinyal (sen)</th></tr>
-  ${d.rows.map(o=>`<tr style="cursor:pointer" onclick="fotoToggle(${o.id})" title="Klik untuk rincian foto konteks"><td>${esc(o.when)} <span class="note">▸ rincian</span></td><td>${esc(kn(o.kind))} ${o.side>0?'BELI':'JUAL'}</td><td title="${esc(o.msg||'')}">${esc(o.state_w)}${o.reason?' · '+esc(o.reason):''}${o.msg?' · '+esc(o.msg):''}</td>
-  <td class="r">${o.open_px?fpx(o.open_px):'–'}</td><td class="r">${o.close_px?fpx(o.close_px):'–'}</td><td class="r ${o.profit_sen>=0?'pos':'neg'}">${sg(o.profit_sen)}</td><td class="r">${sg(o.sig_sen)}</td></tr><tr id="foto${o.id}" style="display:none"><td colspan="7">${fotoHtml(o)}</td></tr>`).join('')}</table></div>`+
-  (n>1?`<div class="pager"><button onclick="OP--;loadOrders()" ${OP===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${OP+1} dari ${n}</span><button onclick="OP++;loadOrders()" ${OP>=n-1?'disabled':''}>Berikutnya ›</button></div>`:'')+
-  '<div class="note">Hasil sinyal = hasil yang dihitung mesin dari harga candle (sama dengan backtest). Selisihnya dengan hasil nyata = biaya, selip harga, dan telat masuk.</div>';}
-function fotoToggle(id){const r=$('#foto'+id);if(r)r.style.display=r.style.display==='none'?'':'none';}
-const pct=(v,d=2)=>v==null?'–':(v>0?'+':'')+Number(v).toLocaleString('id-ID',{maximumFractionDigits:d})+'%';
+const risk=c=>c?`<span class="pill ${c==='LOW'?'p-up':c==='VERY HIGH'?'p-down':'p-gold'}">Risiko ${esc(CP[c]||c)}</span>`:'';
+const sideTag=s=>s>0?'<span class="side-tag p-up">BELI</span>':'<span class="side-tag p-down">JUAL</span>';
+// rambu manual: lampu × dorongan 4 jam, dari riwayat akun Haris (modul Aliran transaksi O5)
+const BUKTI={'hijau1':['✓ Lakukan','p-up','riwayat akun +$4.960, untung tiap bulan'],'hijau0':['Netral','p-q','riwayat akun +$224, impas'],
+  'kuning1':['Netral','p-q','riwayat akun +$1.443, sedikit untung'],'kuning0':['Netral','p-q','riwayat akun −$335, sedikit rugi'],
+  'merah1':['Hati-hati','p-gold','riwayat akun −$705, rugi'],'merah0':['Hindari','p-down','riwayat akun −$4.609, rugi tiap bulan']};
+
+// ---------- pasar & navigasi ----------
+let INSTS=[],INST=(()=>{try{return localStorage.getItem('inst')||'XAU'}catch(e){return 'XAU'}})();
+const ST_LABEL={LIVE:['LIVE','p-up'],RISET:['DIUJI','p-gold'],IDE:['SEGERA','p-q']};
+const curInst=()=>INSTS.find(x=>x.id===INST)||{id:'XAU',name:'Emas',code:'XAUUSD',status:'LIVE',cat:'Komoditas'};
+function drawMarket(){const x=curInst(),[l,c]=ST_LABEL[x.status]||['',''];
+  $('#mktname1').textContent=`${x.name} · ${x.code}`;$('#mktname2').textContent=`${x.name} · ${x.code}`;
+  $('#mktcat1').textContent=`PASAR · ${String(x.cat||'').toUpperCase()}`;$('#mktst2').innerHTML=`<span class="side-tag ${c}">${l}</span>`;}
+function openSheet(){const cats=[...new Set(INSTS.map(x=>x.cat))];
+  $('#sheet').innerHTML=`<div class="row"><span style="font-size:20px;font-weight:800;letter-spacing:-.02em">Pilih pasar</span><button class="btn ghost" style="width:44px;padding:0;border-radius:50%" onclick="closeSheet()" aria-label="Tutup">${ic('x',18)}</button></div>`+
+   cats.map(c=>`<div><div class="cat">${esc(String(c).toUpperCase())}</div>${INSTS.filter(x=>x.cat===c).map(x=>{const [l,k]=ST_LABEL[x.status]||['',''];
+    return `<button class="mi ${x.id===INST?'on':''}" onclick="pickInst('${x.id}')"><span style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;${x.status==='IDE'?'color:var(--quiet)':''}">${esc(x.name)}</b><span class="lbl">${esc(x.code)}</span></span>
+     <span style="display:flex;align-items:center;gap:8px">${x.price!=null?`<b style="font-size:13px">${px(x.price)}</b>`:''}<span class="side-tag ${k}">${l}</span></span></button>`}).join('')}</div>`).join('')+
+   `<p class="note" style="margin:0">Hanya pasar <b class="up">LIVE</b> yang dijalankan bot. Pasar lain wajib lolos uji 2 tahun dulu.</p>`;
+  $('#sheet').classList.add('on');$('#ov').classList.add('on');}
+function closeSheet(){$('#sheet').classList.remove('on');$('#ov').classList.remove('on');}
+function pickInst(id){INST=id;try{localStorage.setItem('inst',id)}catch(e){};closeSheet();drawMarket();render();}
+const TABS=[['hari','Hari ini'],['hasil','Hasil'],['strategi','Strategi'],['akun','Akun']];
+const route=()=>(location.hash||'#hari').slice(1).split('/');
+function drawNav(){const r=route()[0]==='chart'?'hari':route()[0];
+  $('#snav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k===r?'on':''}">${ic(k,20)}${t}</a>`).join('');
+  $('#tabbar').innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k===r?'on':''}">${ic(k,22,k===r?'var(--gold)':'currentColor')}${t}</a>`).join('');}
+function stageCard(x){const steps=x.stages||[];
+  return `<div class="card stack" style="max-width:640px"><div class="lbl">${esc(x.name)} · ${esc(x.code)} <span class="side-tag ${(ST_LABEL[x.status]||[])[1]}">${(ST_LABEL[x.status]||[])[0]}</span></div>
+   <div style="font-size:24px;font-weight:800">${x.status==='RISET'?'Sedang diuji':'Segera hadir'}</div><p style="margin:0">${esc(x.note||'')}</p>
+   <div class="stack" style="gap:6px">${steps.map((t,i)=>`<div class="row" style="justify-content:flex-start;gap:10px">${i<x.stage?ic('check',18,'var(--up)',2.5):`<span style="width:18px;height:18px;border-radius:50%;border:2px solid ${i===x.stage?'var(--gold)':'var(--line)'}"></span>`}<span${i===x.stage?' style="font-weight:700"':''}>${esc(t)}</span></div>`).join('')}</div>
+   ${x.next?`<p style="margin:0"><b>Langkah berikutnya:</b> ${esc(x.next)}</p>`:''}
+   <div class="note">Sinyal, chart, dan hasil khusus ${esc(x.name)} muncul setelah lolos backtest 2 tahun. Sebelum itu tidak ada order nyata.</div></div>`;}
+
+const jamPanjang=()=>{const t=Date.now()/1000,n=wibD(t);return ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][n.getUTCDay()]+', '+n.getUTCDate()+' '+
+  ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][n.getUTCMonth()]+' · '+hm(t)+' WIB'};
+// ---------- status bot (atas) ----------
+let ST={};
+function drawBot(s,d){ST=s;const on=s.auto_trade,ea=s.ea,live=ea&&Date.now()/1000-ea.seen<60;
+  const txt=!on?'Order otomatis OFF':live?'Bot aktif':'Bot tidak tersambung';const c=!on?'p-q':live?'p-up':'p-down';
+  $('#botpill').className=`pill ${c}`;$('#botpill').innerHTML=`<span class="dot" style="background:${!on?'var(--quiet)':live?'var(--up-bar)':'var(--down-bar)'}"></span>${txt}`;
+  $('#botbox').className=`botbox ${c}`;$('#botbox').innerHTML=`<span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:${!on?'var(--quiet)':live?'var(--up-bar)':'var(--down-bar)'}"></span>${txt} · order otomatis ${on?'ON':'OFF'}</span>
+   <span style="font-weight:500">${d?esc(d):''}</span>`;}
+
+// ---------- chart ----------
+let CHART_TF=60;
+async function drawChart(el,tf,openOrders){if(!el||!el.offsetParent)return;const d=await api(`/api/candles?tf=${tf}&n=${tf===1440?120:250}`);if(!el.isConnected)return;el.innerHTML='';
+  const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
+  const ch=LightweightCharts.createChart(el,{autoSize:true,localization:{locale:'id-ID',priceFormatter:p=>innerWidth<600?nm(p,0):px(p)},layout:{background:{color:'transparent'},textColor:v('--quiet'),fontFamily:'Plus Jakarta Sans'},
+    grid:{vertLines:{visible:false},horzLines:{color:v('--line2')}},rightPriceScale:{borderVisible:false},timeScale:{timeVisible:true,borderVisible:false}});
+  const s=ch.addCandlestickSeries({upColor:v('--up-bar'),downColor:v('--down-bar'),borderVisible:false,wickUpColor:v('--up-bar'),wickDownColor:v('--down-bar')});s.setData(d.bars);
+  (d.levels||[]).forEach(l=>s.createPriceLine({price:l.price,color:v('--quiet'),lineStyle:3,lineWidth:1,axisLabelVisible:false,title:l.kind}));
+  (openOrders||[]).forEach(o=>s.createPriceLine({price:o.open_px,color:o.side>0?v('--up-bar'):v('--down-bar'),lineStyle:2,lineWidth:1,title:nama(o.kind)}));
+  const tfs=tf*60,mk=d.signals.map(x=>({time:Math.floor((x.t_entry*60+25200)/tfs)*tfs,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?v('--up-bar'):v('--down-bar'),shape:x.side>0?'arrowUp':'arrowDown',text:KODE[x.kind]||x.kind}));
+  const bt=new Set(d.bars.map(b=>b.time));s.setMarkers(mk.filter(m=>bt.has(m.time)).sort((a,b)=>a.time-b.time));ch.timeScale().fitContent();}
+const tfButtons=(fn)=>`<div class="seg" style="grid-template-columns:repeat(4,minmax(44px,1fr))">${[[15,'M15'],[60,'H1'],[240,'H4'],[1440,'D1']].map(([t,n])=>`<button class="${t===CHART_TF?'on':''}" onclick="CHART_TF=${t};${fn}">${n}</button>`).join('')}</div>`;
+
+// ---------- HARI INI ----------
+let OPEN=[];
+async function viewHari(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
+  const [d,o,k]=await Promise.all([api('/api/beranda'),api('/api/orders?per=100'),api('/api/data')]);const s=d.state||{},c=s.context||{};
+  const now=Date.now()/1000,dayStart=Math.floor((now+7*3600)/86400)*86400-7*3600;
+  OPEN=d.active.filter(a=>a.order&&a.order.state==='buka').map(a=>Object.assign({},a.order,{kind:a.kind,sl:a.sl,t_end:a.t_end,run:a.order.run_sen}));
+  const waiting=d.active.filter(a=>!a.order);
+  const closedToday=(o.rows||[]).filter(r=>r.state==='tutup'&&r.close_t>=dayStart);
+  const today=OPEN.reduce((t,p)=>t+(p.run||0),0)+closedToday.reduce((t,r)=>t+(r.profit_sen||0),0);
+  const ch=s.price!=null&&s.day_open!=null?s.price-s.day_open:null;
+  const used=s.atr_day&&s.day_high!=null?Math.round(100*(s.day_high-s.day_low)/s.atr_day):null;
+  const p4=s.push4,lamps=s.lamps||{};
+  const arah=sd=>{const lamp=lamps[sd>0?'beli':'jual'];if(!lamp||p4==null)return null;return BUKTI[lamp+(p4*sd>0?'1':'0')];};
+  const ab=arah(1),aj=arah(-1);
+  const posRow=p=>{const dist=p.sl!=null&&s.price!=null?p.side*(s.price-p.sl):null;
+    return `<div class="it"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><div style="display:flex;align-items:center;gap:6px">${sideTag(p.side)}<span class="t">${esc(nama(p.kind))}</span></div>
+     <span class="s">masuk ${px(p.open_px)} · tutup ${p.kind==='T1'?'lewat aturan keluar':p.t_end?hariTgl(p.t_end*60)+' '+hm(p.t_end*60):'–'}</span></div>
+     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0"><b class="${cl(p.run)}" style="font-size:15px">${sen(p.run)}</b><span class="s" style="font-size:11px">${dist!=null?'$'+nm(dist,1)+' ke SL':''}</span></div></div>`;};
+  const cal=(d.calendar||[]).filter(e=>e.t*60>=now-3600);
+  AFTER.push(()=>{drawChart($('#chartbox'),CHART_TF,OPEN);const det=$('#konteks');if(det&&matchMedia('(min-width:961px)').matches)det.open=true;});
+  const nowTxt=jamPanjang();
+  const konteks=`<details class="card" id="konteks"><summary class="row"><span class="h">Konteks pasar</span><span class="lbl">bahan baca, bukan pemicu order ${ic('chev',14)}</span></summary>
+   <div class="tiles" style="margin-top:12px">${[
+    ['Dolar (DXY)',pct(k.xmkt?.DXY?.ch1h,3),'1 jam terakhir',''],
+    ['Perak',k.xmkt?.XAG_USD?px(k.xmkt.XAG_USD.price):'–',pct(k.xmkt?.XAG_USD?.ch1h,2)+' 1 jam',''],
+    ['Bitcoin',pct(k.btc?.ch24h),'24 jam · '+(k.btc?nm(k.btc.price,0):'–'),cl(k.btc?.ch24h)],
+    ['Bunga AS 2 tahun',k.y2?fmt(k.y2.val,2)+'%':'–',k.y2?sg(k.y2.ch60,2)+' dalam 60 hari':'',''],
+    ['Arus ETF emas',pct(k.gld?.ch20),'20 hari · '+(c.etf||'–'),''],
+    ['Arah besar 3 bulan',c.arah_besar?c.arah_besar[0].toUpperCase()+c.arah_besar.slice(1):'–','Fed '+(c.fed_keras==null?'?':c.fed_keras?'keras':'tidak keras'),c.arah_besar==='naik'?'up':c.arah_besar==='turun'?'down':''],
+    ['COT spekulan',k.cot?.[0]?nm(k.cot[0].net_pct)+'%':'–','net % open interest',''],
+   ].map(([a,b,n,cc])=>`<div class="tile"><span class="lbl">${a}</span><b class="${cc}">${b}</b><span class="lbl" style="font-size:11px">${esc(n)}</span></div>`).join('')}</div></details>`;
+  const hasilCard=`<div class="hero stack" style="gap:6px"><span class="lbl q">Hasil bot hari ini</span><span style="font-size:30px;font-weight:800;letter-spacing:-.02em;color:${today>=0?'#7FD8A3':'var(--down-soft)'}">${sen(today)}</span>
+   <span class="lbl q">${OPEN.length} posisi berjalan · ${closedToday.length} selesai hari ini</span></div>`;
+  const posisi=`<div class="stack" style="gap:8px"><div class="row"><span class="h">Posisi bot</span><a href="#hasil" class="lbl" style="font-weight:600">Riwayat ${ic('right',14)}</a></div>
+   ${OPEN.length?`<div class="list">${OPEN.map(posRow).join('')}</div>`:'<div class="card note">Tidak ada posisi bot yang terbuka.</div>'}</div>`;
+  const tunggu=waiting.length?`<div class="stack" style="gap:8px"><span class="h">Sinyal tanpa order bot</span><div class="list">${waiting.map(a=>`<div class="it"><div style="display:flex;flex-direction:column;gap:2px"><div style="display:flex;align-items:center;gap:6px">${sideTag(a.side)}<span class="t">${esc(nama(a.kind))}</span>${risk(a.cls)}</div>
+     <span class="s">masuk ${px(a.entry)} · SL ${px(a.sl)} · ${a.tp?'TP '+px(a.tp):'tanpa TP'}</span></div>${a.taken?'<span class="pill p-up">Anda masuk</span>':`<button class="btn ghost" style="height:36px;font-size:12px" onclick="takeIt(${a.id},${a.entry})">Saya masuk manual</button>`}</div>`).join('')}</div></div>`:'';
+  const rambu=`<div class="card stack" style="gap:8px"><div class="row" style="flex-wrap:wrap"><span class="h">Arah untuk trading manual</span><span class="pill p-gold">${lamps.beli===lamps.jual?'Lampu '+esc(lamps.beli||'–'):'Lampu beli '+esc(lamps.beli||'–')+' · jual '+esc(lamps.jual||'–')}</span></div>
+   ${[['Beli',ab],['Jual',aj]].map(([n,a])=>`<div class="row"><span><b>${n}</b> <span class="lbl">${a?esc(a[2]):'belum bisa dinilai'}</span></span>${a?`<span class="pill ${a[1]}">${a[0]}</span>`:''}</div>`).join('')}
+   <span class="note">Dorongan 4 jam ${p4==null?'–':(p4>=0?'naik ':'turun ')+nm(Math.abs(p4),2)+' dolar'}${used!=null?' · ruang gerak hari ini terpakai '+used+'%':''}. Rambu ini dari riwayat akun Anda, bukan sinyal bot.</span></div>`;
+  const agenda=`<div class="card stack" style="gap:8px"><span class="h">Agenda rilis AS</span>${cal.length?cal.slice(0,5).map(e=>`<div class="row" style="font-size:13px"><span>${hariTgl(e.t*60)} ${hm(e.t*60)} · ${esc(e.title)}</span>${e.impact==='High'?'<span class="pill p-down">PENTING</span>':'<span class="pill p-q">sedang</span>'}</div>`).join(''):'<span class="note">Tidak ada rilis besar 36 jam ke depan.</span>'}</div>`;
+  const harga=`<div class="card stack d-only" style="gap:14px"><div class="row" style="align-items:flex-end;flex-wrap:wrap"><div><div class="lbl">Emas · XAUUSD · buka hari ini ${px(s.day_open)}</div>
+    <div style="display:flex;align-items:baseline;gap:10px"><span class="big">${px(s.price)}</span><b class="${cl(ch)}">${sg(ch,2)}</b></div></div>${tfButtons("render()")}</div>
+    <div id="chartbox" style="height:340px"></div><div class="note">Panah = sinyal · garis putus-putus = harga masuk posisi bot · titik-titik = atap/lantai 1 jam yang belum ditembus.</div></div>`;
+  const heroM=`<a href="#chart" class="hero stack m-only" style="gap:14px"><div class="row lbl q"><span>buka hari ini ${px(s.day_open)}</span><span style="display:flex;align-items:center;gap:4px;color:var(--gold-soft);font-weight:700">Lihat chart ${ic('right',14,'var(--gold-soft)',2.5)}</span></div>
+    <div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:44px">${px(s.price)}</span><b style="color:${ch>=0?'#7FD8A3':'var(--down-soft)'}">${sg(ch,2)}</b></div>
+    <div style="height:1px;background:var(--hero-line)"></div>
+    <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:2px"><span class="lbl q">Hasil bot hari ini</span><span style="font-size:24px;font-weight:800;line-height:30px;color:${today>=0?'#7FD8A3':'var(--down-soft)'}">${sen(today)}</span></div>
+    <span class="lbl q" style="text-align:right">${OPEN.length} posisi berjalan<br>${closedToday.length} selesai</span></div></a>`;
+  return `<div class="row d-only" style="margin-bottom:20px;align-items:flex-end"><div><h1>Hari ini</h1><div class="lbl">${nowTxt}</div></div>
+    <span class="lbl">Saldo <b style="color:var(--ink)">${ST.ea?px(ST.ea.balance):'–'}</b> · ekuitas <b style="color:var(--ink)">${ST.ea?px(ST.ea.equity):'–'}</b></span></div>
+   <div class="cols"><div class="stack">${heroM}${harga}<div class="d-only">${konteks}</div></div>
+   <div class="stack"><div class="d-only">${hasilCard}</div>${posisi}${tunggu}${rambu}${agenda}<div class="m-only">${konteks}</div></div></div>`;}
+async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p===null)return;await post(`/api/signal/${id}/taken`,{price:parseFloat(String(p).replace(',','.'))});render();}
+async function viewChart(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
+  AFTER.push(()=>drawChart($('#chartfull'),CHART_TF,OPEN));
+  return `<div class="stack"><a href="#hari" class="back">${ic('left',18)}Hari ini</a><div class="row" style="flex-wrap:wrap"><h1>Chart emas</h1>${tfButtons("render()")}</div>
+   <div class="card" style="padding:8px"><div id="chartfull" style="height:min(70vh,560px)"></div></div>
+   <div class="note">Panah = sinyal · garis putus-putus = harga masuk posisi bot · titik-titik = atap/lantai 1 jam yang belum ditembus. Waktu dalam WIB.</div></div>`;}
+
+// ---------- HASIL ----------
+let PER_H='minggu',HTAB='order',OP=0,SP=0;
 function fotoHtml(o){const f=o.ctx;if(!f)return '<div class="note">Belum ada foto konteks (order dibuat sebelum fitur ini ada).</div>';
   const c=f.context||{},side=o.side>0?1:-1,row=(k,v)=>`<div><b>${k}:</b> ${v}</div>`;
-  const push=f.push4==null?'–':`${sg(f.push4)} dolar (${f.push4*side>=0?'searah':'melawan'} order)`;
-  const ev=f.event?`${esc(f.event.title)} pukul ${new Date(f.event.t*60000+25200000).toISOString().slice(11,16)} WIB`:'tidak ada rilis ±60 menit';
-  return `<div class="note" style="margin:0;line-height:1.7">`+
+  const push=f.push4==null?'–':`${sg(f.push4,2)} dolar (${f.push4*side>=0?'searah':'melawan'} order)`;
+  const ev=f.event?`${esc(f.event.title)} pukul ${hm(f.event.t*60)} WIB`:'tidak ada rilis ±60 menit';
+  return `<div class="note" style="line-height:1.7">`+
    row('Sinyal',`masuk ${px(f.sig_entry)} · SL ${px(f.sig_sl)} · ${f.sig_tp?'TP '+px(f.sig_tp):'tanpa TP'} · lampu ${esc(f.lamp||'–')} · arah besar ${esc(c.arah_besar||'–')} · Fed ${c.fed_keras==null?'–':c.fed_keras?'keras':'tidak keras'} · arus ETF ${esc(c.etf||'–')}`)+
-   row('Eksekusi',f.fill_px?`terisi ${px(f.fill_px)} · selip ${f.slip==null?'–':nm(Math.abs(f.slip),2)+' dolar '+(f.slip>0?'lebih buruk':f.slip<0?'lebih baik':'(pas)')} · terbuka ${nm(f.delay_min)} menit setelah jam sinyal · biaya saat masuk ${f.cost==null?'–':nm(f.cost,2)+' dolar ('+nm(f.cost,2)+' sen)'}`:'belum dibuka EA')+
-   row('Pasar saat order dibuat',`emas ${px(f.price)} · dorongan 4 jam ${push} · ruang gerak hari ini ${f.used_pct==null?'–':f.used_pct+'% terpakai'} (${f.day_range==null?'–':nm(f.day_range)} dari rata-rata ${f.atr_day==null?'–':nm(f.atr_day)} dolar) · dolar ${pct(f.dxy_ch1h,3)} · perak ${pct(f.xag_ch1h,3)} · bitcoin ${pct(f.btc_ch1h)} sejam terakhir · berita: ${ev}`)+
-   row('Selama posisi terbuka',f.mae!=null?`paling jauh melawan ${sg(f.mae)} dolar · paling jauh searah ${sg(f.mfe)} dolar (jarak SL ${nm(f.sl_dist)} dolar)`:'diisi saat posisi ditutup')+`</div>`;}
+   row('Eksekusi',f.fill_px?`terisi ${px(f.fill_px)} · selip ${f.slip==null?'–':nm(Math.abs(f.slip),2)+' dolar '+(f.slip>0?'lebih buruk':f.slip<0?'lebih baik':'(pas)')} · terbuka ${nm(f.delay_min)} menit setelah jam sinyal · biaya saat masuk ${f.cost==null?'–':nm(f.cost,2)+' sen'}`:'belum dibuka EA')+
+   row('Pasar saat order dibuat',`emas ${px(f.price)} · dorongan 4 jam ${push} · ruang gerak hari ini ${f.used_pct==null?'–':f.used_pct+'% terpakai'} · dolar ${pct(f.dxy_ch1h,3)} · perak ${pct(f.xag_ch1h,3)} · bitcoin ${pct(f.btc_ch1h)} sejam terakhir · berita: ${ev}`)+
+   row('Selama posisi terbuka',f.mae!=null?`paling jauh melawan ${sg(f.mae,2)} dolar · paling jauh searah ${sg(f.mfe,2)} dolar (jarak SL ${nm(f.sl_dist)} dolar)`:'diisi saat posisi ditutup')+`</div>`;}
+function toggleFoto(id){const r=$('#foto'+id);if(r)r.hidden=!r.hidden;}
+async function viewHasil(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
+  const q=INST==='ALL'?'':'&inst='+INST;
+  const [o,st,b]=await Promise.all([api('/api/orders?per=500'+q),api('/api/strategies'),api('/api/beranda')]);
+  const now=Date.now()/1000,dayStart=Math.floor((now+7*3600)/86400)*86400-7*3600;
+  const from={hari:dayStart,minggu:now-7*86400,semua:0}[PER_H];
+  const closed=(o.rows||[]).filter(r=>r.state==='tutup').sort((a,b)=>a.close_t-b.close_t);
+  const inP=closed.filter(r=>r.close_t>=from),tot=inP.reduce((t,r)=>t+(r.profit_sen||0),0);
+  const running=b.active.filter(a=>a.order&&a.order.state==='buka').reduce((t,a)=>t+(a.order.run_sen||0),0);
+  let eq=0,pk=0,dd=0;closed.forEach(r=>{eq+=r.profit_sen||0;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq)});
+  const all=closed.reduce((t,r)=>t+(r.profit_sen||0),0),bt=(st.sen||{}).all||{};
+  const nReal=closed.length,prog=Math.min(100,Math.round(100*nReal/30));
+  const seg=`<div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[['hari','Hari ini'],['minggu','Minggu ini'],['semua','Semua']].map(([k,t])=>`<button class="${k===PER_H?'on':''}" onclick="PER_H='${k}';render()">${t}</button>`).join('')}</div>`;
+  const big=`<div class="card stack" style="gap:12px"><span class="lbl">Uang nyata · ${{hari:'hari ini',minggu:'7 hari terakhir',semua:'sejak mulai'}[PER_H]}</span>
+   <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="big ${cl(tot)}">${sen(tot)}</span><span class="lbl">${inP.length} order selesai${running?` · ${sen(running)} masih berjalan`:''}</span></div>
+   <div class="stack" style="gap:6px"><div class="row lbl"><span>Menuju titik periksa pertama</span><b style="color:var(--ink)">${nReal} dari 30 order</b></div>
+   <div class="meter"><i style="width:${Math.max(2,prog)}%;background:var(--gold)"></i></div></div></div>`;
+  const cmp=`<div class="card stack" style="gap:10px"><span class="h">Nyata vs backtest</span><table class="tbl"><tr><th></th><th class="r">NYATA</th><th class="r">BACKTEST</th></tr>
+   <tr><td class="q">Order selesai</td><td class="r"><b>${nm(nReal,0)}</b></td><td class="r"><b>${nm(bt.n,0)}</b></td></tr>
+   <tr><td class="q">Hasil total</td><td class="r"><b class="${cl(all)}">${nReal?sen(all):'–'}</b></td><td class="r"><b class="${cl(bt.total)}">${sen(bt.total)}</b></td></tr>
+   <tr><td class="q">Rata-rata/order</td><td class="r"><b>${nReal?sen(all/nReal):'–'}</b></td><td class="r"><b class="${cl(bt.avg)}">${sen(bt.avg)}</b></td></tr>
+   <tr><td class="q">Turun terdalam</td><td class="r"><b>${nReal?nm(dd)+' sen':'–'}</b></td><td class="r"><b>${bt.dd!=null?nm(bt.dd)+' sen':'–'}</b></td></tr></table>
+   <span class="note">Setelah 30 order, kolom nyata dibandingkan dengan backtest. Selisih besar berarti biaya atau eksekusi yang bocor, bukan strateginya.${(st.sen?'':' Angka backtest dalam sen muncul setelah backtest diperbarui di Strategi › Lab backtest.')}</span></div>`;
+  const tabs=`<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['order','Order nyata'],['sinyal','Semua sinyal']].map(([k,t])=>`<button class="${k===HTAB?'on':''}" onclick="HTAB='${k}';render()">${t}</button>`).join('')}</div>`;
+  let body='';
+  if(HTAB==='order'){const rows=o.rows||[],per=10,n=Math.max(1,Math.ceil(rows.length/per));OP=Math.min(OP,n-1);
+    body=rows.length?`<div class="list">${rows.slice(OP*per,(OP+1)*per).map(r=>`<div class="it" style="flex-wrap:wrap;cursor:pointer" onclick="toggleFoto(${r.id})"><div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+      <div style="display:flex;align-items:center;gap:6px">${sideTag(r.side)}<span class="t">${esc(nama(r.kind))}</span></div>
+      <span class="s">${hariTgl(r.created)} ${hm(r.created)} · ${esc(r.state_w)}${r.reason?' · '+esc(r.reason):''}${r.msg?' · '+esc(r.msg):''}</span>
+      <span class="s">masuk ${r.open_px?px(r.open_px):'–'} · keluar ${r.close_px?px(r.close_px):'–'} · sinyal ${sen(r.sig_sen)}</span></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b class="${cl(r.profit_sen)}" style="font-size:15px">${r.profit_sen!=null?sen(r.profit_sen):r.state==='buka'?'berjalan':'–'}</b><span class="s" style="font-size:11px">rincian ${ic('chev',12)}</span></div>
+      <div id="foto${r.id}" hidden style="width:100%">${fotoHtml(r)}</div></div>`).join('')}</div>
+      ${n>1?`<div class="pager"><button onclick="OP--;render()" ${OP===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${OP+1} dari ${n}</span><button onclick="OP++;render()" ${OP>=n-1?'disabled':''}>Berikutnya ›</button></div>`:''}
+      <div class="note" style="margin-top:8px">Ketuk satu order untuk melihat foto konteksnya: keadaan pasar, selip, jeda, dan gerak terjauh selama posisi terbuka.</div>`
+      :'<div class="card note">Belum ada order. Order dibuat otomatis saat order otomatis ON dan ada sinyal baru.</div>';}
+  else{const j=await api('/api/jurnal?'+(INST==='ALL'?'':'inst='+INST));const a=(j.sen||{}).all||{},kd=(j.sen||{}).kind||{},rows=j.rows||[],per=12,n=Math.max(1,Math.ceil(rows.length/per));SP=Math.min(SP,n-1);
+    body=`<div class="card stack" style="gap:8px"><div class="row"><span class="h">Semua sinyal live (bukti kertas)</span><span class="lbl">${j.progress} dari ${j.target}</span></div>
+      <span class="note">Hasil setiap sinyal sejak aplikasi live, dihitung dari harga candle dengan 0,01 lot, termasuk sinyal yang tidak dibuka bot.</span>
+      <div class="tiles">${[['Hasil',sen(a.total),cl(a.total)],['Menang',a.win!=null?nm(a.win)+'%':'–',''],['Turun terdalam',a.dd!=null?nm(a.dd)+' sen':'–','']].map(([l,v,c])=>`<div class="tile"><span class="lbl">${l}</span><b class="${c}">${v}</b></div>`).join('')}</div>
+      ${Object.keys(kd).length?`<table class="tbl"><tr><th>Strategi</th><th class="r">Sinyal</th><th class="r">Hasil</th></tr>${URUT.filter(k=>kd[k]).map(k=>`<tr><td>${esc(nama(k))}</td><td class="r">${kd[k].n}</td><td class="r ${cl(kd[k].total)}">${sen(kd[k].total)}</td></tr>`).join('')}</table>`:''}</div>
+      ${rows.length?`<div class="list" style="margin-top:12px">${rows.slice(SP*per,(SP+1)*per).map(r=>`<div class="it"><div style="display:flex;flex-direction:column;gap:2px"><div style="display:flex;align-items:center;gap:6px">${sideTag(r.side)}<span class="t">${esc(nama(r.kind))}</span>${risk(r.cls)}</div><span class="s">${hariTgl(r.t_entry*60)} ${hm(r.t_entry*60)} · ${esc(EXN[r.status]||r.status)}</span></div><b class="${cl(r.sen)}">${sen(r.sen)}</b></div>`).join('')}</div>
+      ${n>1?`<div class="pager"><button onclick="SP--;render()" ${SP===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${SP+1} dari ${n}</span><button onclick="SP++;render()" ${SP>=n-1?'disabled':''}>Berikutnya ›</button></div>`:''}`:''}`;}
+  return `<div class="stack"><div><h1>Hasil</h1><div class="lbl">Uang nyata dibandingkan dengan backtest 2 tahun</div></div>
+   <div class="cols"><div class="stack">${seg}${big}${tabs}<div>${body}</div></div><div class="stack">${cmp}</div></div></div>`;}
+
+// ---------- STRATEGI ----------
+let STRAT=null,ARF='semua';
+async function getStrat(){STRAT=await api('/api/strategies');return STRAT;}
+async function viewStrategi(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
+  const r=route();if(r[1]==='lab')return viewLab();if(r[1])return viewStratDetail(decodeURIComponent(r[1]));
+  const d=await getStrat(),kd=(d.sen||{}).kind||{},legacy=Object.fromEntries((d.items||[]).map(s=>[s.kind,s.result]));
+  const cards=URUT.map(k=>{const v=kd[k],old=legacy[k];return `<a href="#strategi/${encodeURIComponent(k)}" class="card stack" style="gap:4px;padding:12px 14px">
+    <div class="row"><span style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">${esc(nama(k))}</b><span class="lbl" style="font-weight:700">${KODE[k]}</span></span><span class="pill p-up">Aktif</span></div>
+    <span style="font-size:13px;color:var(--ink2)">${esc(SINGKAT[k])}</span>
+    <span class="lbl">Uji 2 tahun: <b style="color:var(--ink)">${nm((v||old||{}).n,0)} trade</b>${v?` · <b class="${cl(v.total)}">${sen(v.total)}</b>`:''}</span></a>`}).join('');
+  const ide=`<div class="card stack" style="gap:10px;background:var(--gold-bg);border-color:transparent"><b style="font-size:15px">Punya ide strategi?</b>
+    <span class="note" style="color:var(--ink2)">Ceritakan polanya dengan bahasa sehari-hari. Ide diuji di data 2 tahun dulu, sebelum menyentuh uang.</span>
+    <textarea id="ide" rows="3" placeholder="Contoh: beli kalau harga mantul dari low sesi Asia dan candle 15 menit tutup di atasnya"></textarea>
+    <button class="btn" onclick="kirimIde(this)">Ajukan strategi</button><span id="ideres" class="note"></span></div>`;
+  AFTER.push(drawArsip);
+  return `<div class="stack"><div class="row" style="align-items:flex-end;flex-wrap:wrap"><div><h1>Strategi</h1><div class="lbl">5 strategi aktif · semua lolos uji 2 tahun</div></div><a href="#strategi/lab" class="btn ghost">Lab backtest ${ic('right',16)}</a></div>
+   <div class="cols"><div class="stack" style="gap:10px">${cards}</div><div class="stack">${ide}${KELAS_INFO}</div></div>
+   <div class="stack" style="gap:8px;margin-top:8px"><span class="h">Arsip uji: semua strategi yang pernah diuji</span><span class="note">Termasuk yang gugur, supaya ide serupa tidak perlu dicoba pakai uang sungguhan. Angka tetap seperti hasil uji di tanggalnya, dalam dolar per trade bila risikonya $20.</span><div id="arsip"></div></div></div>`;}
+async function kirimIde(b){const t=$('#ide').value.trim();if(!t){$('#ideres').textContent='Tulis idenya dulu.';return;}b.disabled=true;const d=await post('/api/ide',{text:t});
+  $('#ideres').textContent=d.ok?'Terkirim. Ide masuk antrean uji; kabarnya juga terkirim ke Telegram.':'Gagal terkirim, coba lagi.';if(d.ok)$('#ide').value='';b.disabled=false;}
+const KELAS_INFO=`<details class="card"><summary class="row"><span class="h">Besar risiko tiap sinyal: dari mana asalnya</span>${ic('chev',16)}</summary><div class="note" style="margin-top:10px;font-size:13px;line-height:20px">
+  <p>Tiap sinyal diberi besar risiko 1%, 0,75%, 0,5%, atau 0,25% modal. Makin <b>ragu</b> kita pada sinyal itu, makin kecil risikonya. Keraguan = skor bukti (0–2, dari backtest strategi itu di kondisi pasar sekarang) + skor lampu (0–2: hijau bila arah besar 3 bulan dan arus ETF searah sinyal, merah bila keduanya melawan).</p>
+  <p>Jumlah 0 = risiko 1%, 1 = 0,75%, 2 = 0,5%, 3–4 atau ±15 menit dari rilis besar = 0,25%. Order otomatis saat ini selalu 0,01 lot, apa pun besar risikonya.</p></div></details>`;
+const STW={dipakai:['Dipakai','p-up'],dipantau:['Dipantau','p-gold'],gugur:['Gugur','p-down']};
+function drawArsip(){const el=$('#arsip');if(!el||!STRAT)return;const A=STRAT.arsip||[],n=k=>A.filter(a=>k==='semua'||a.status===k).length;
+  el.innerHTML=`<div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px">${[['semua','Semua'],['dipakai','Dipakai'],['dipantau','Dipantau'],['gugur','Gugur']].map(([k,t])=>`<button class="${ARF===k?'on':''}" onclick="ARF='${k}';drawArsip()">${t} (${n(k)})</button>`).join('')}</div>`+
+  `<div class="stack" style="gap:8px">${A.filter(a=>ARF==='semua'||a.status===ARF).map(a=>{const [st,c]=STW[a.status]||[a.status,'p-q'];
+   return `<details class="card"><summary><div class="row"><b>${esc(a.name)}</b><span class="pill ${c}">${st}</span></div><div class="lbl">${esc(a.kategori)} · diuji ${esc(a.tanggal)}</div></summary>
+    <div class="note" style="margin-top:8px;font-size:13px;line-height:20px"><p><b>Aturannya:</b> ${esc(a.apa)}</p><p><b>Hasil:</b> ${esc(a.hasil)}</p><p><b>${a.status==='gugur'?'Kenapa gugur':a.status==='dipantau'?'Kenapa belum dipakai':'Kenapa dipakai'}:</b> ${esc(a.alasan)}</p><p>Data: ${esc(a.data)}</p></div></details>`}).join('')}</div>`;}
+async function viewStratDetail(k){const d=STRAT||await getStrat(),s=(d.items||[]).find(i=>i.kind===k);if(!s)return '<div class="card">Strategi tidak ditemukan.</div>';
+  const S=d.sen||{},v=(S.kind||{})[k]||null,kc=(S.kind_cls||{})[k]||{},km=(S.kind_month||{})[k]||{};
+  const months=Object.keys(km).sort(),vals=months.map(m=>km[m]),mx=Math.max(1,...vals.map(Math.abs));
+  const up=vals.filter(x=>x>0).length,dn=vals.filter(x=>x<0).length,fl=vals.length-up-dn;
+  const mon=m=>{const [y,mm]=m.split('-');return BLN[+mm-1]+' '+y};
+  let tr={rows:[]};if(d.backtest)tr=await api(`/api/backtests/${d.backtest.id}/trades?kind=${encodeURIComponent(k)}&per=6`);
+  const tiers=CLS.map(c=>[c,kc[c]]).filter(x=>x[1]!=null),tmax=Math.max(1,...tiers.map(x=>Math.abs(x[1])));
+  AFTER.push(()=>{const el=$('#scurve');if(!el||!months.length)return;el.innerHTML='';let cum=0;const css=getComputedStyle(document.documentElement),c=n=>css.getPropertyValue(n).trim();
+    const ch=LightweightCharts.createChart(el,{autoSize:true,localization:{locale:'id-ID',priceFormatter:p=>nm(p,0)},layout:{background:{color:'transparent'},textColor:c('--quiet'),fontFamily:'Plus Jakarta Sans'},grid:{vertLines:{visible:false},horzLines:{color:c('--line2')}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false},handleScroll:false,handleScale:false});
+    const ser=ch.addAreaSeries({lineColor:c('--up'),topColor:'rgba(26,143,85,.18)',bottomColor:'rgba(26,143,85,0)',lineWidth:2});
+    ser.setData(months.map((m,i)=>({time:m+'-01',value:(cum+=vals[i])})));ch.timeScale().fitContent();});
+  const stat=(l,x,c='')=>`<div class="tile" style="background:var(--card);border:1px solid var(--line)"><span class="lbl">${l}</span><b class="${c}" style="font-size:18px">${x}</b></div>`;
+  return `<div class="stack"><a href="#strategi" class="back">${ic('left',18)}Strategi</a>
+   <div class="stack" style="gap:6px"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><h1>${esc(nama(k))}</h1><b class="lbl">${KODE[k]||''}</b><span class="pill p-up">Aktif · uang nyata</span></div>
+   <p style="margin:0;max-width:720px;color:var(--ink2)">${esc(s.masuk)}</p></div>
+   ${v?`<div class="tiles">${stat('Hasil total',sen(v.total),cl(v.total))}${stat('Jumlah trade',nm(v.n,0))}${stat('Menang',nm(v.win)+'%')}${stat('Rata-rata per trade',sen(v.avg,1),cl(v.avg))}${stat('Turun terdalam',nm(v.dd)+' sen')}${stat('Untung : rugi',nm(v.pf,2))}</div>
+   <span class="note">Backtest ${d.params?esc(d.params.start)+' s/d '+esc(d.params.end||'hari ini'):''} · 0,01 lot · angka dalam sen, biaya broker sudah dihitung.</span>`
+   :`<div class="card note">Angka dalam sen untuk strategi ini muncul setelah backtest diperbarui di <a href="#strategi/lab" class="up">Lab backtest</a>.</div>`}
+   <div class="cols"><div class="stack">
+    ${months.length?`<div class="card stack" style="gap:10px"><span class="h">Hasil kumulatif</span><div id="scurve" style="height:240px"></div></div>
+    <div class="card stack" style="gap:8px"><div class="row"><span class="h">Hasil per bulan</span><span class="lbl">${up} untung · ${dn} rugi${fl?` · ${fl} impas`:''}</span></div>
+     <div class="bars" role="img" aria-label="Hasil per bulan">${vals.map((x,i)=>{const h=Math.max(2,Math.round(Math.abs(x)/mx*53));return `<div title="${esc(mon(months[i]))}: ${esc(sen(x))}"><i style="top:${x>=0?55-h:55}px;height:${h}px;background:${x>0?'var(--up-bar)':x<0?'var(--down-bar)':'var(--flat)'}"></i></div>`}).join('')}</div>
+     <div class="row lbl" style="font-size:11px"><span>${mon(months[0])}</span><span>${mon(months[months.length-1])}</span></div></div>`:''}
+    <div class="card stack" style="gap:8px;font-size:13px;line-height:20px"><span class="h">Aturan lengkap</span>
+     <div><b>Bayangkan:</b> ${esc(s.bayangkan)}</div><div><b>SL:</b> ${esc(s.sl)}</div><div><b>Keluar:</b> ${esc(s.keluar)}</div><div><b>Kapan bagus:</b> ${esc(s.kapan)}</div><div><b>Catatan:</b> ${esc(s.catatan)}</div><div class="q"><b>Istilah umum:</b> ${esc(s.istilah)}</div></div></div>
+   <div class="stack">
+    ${tiers.length?`<div class="card stack" style="gap:10px"><span class="h">Hasil per besar risiko</span>${tiers.map(([c,x])=>`<div class="row" style="font-size:13px"><span class="q" style="width:90px">Risiko ${CP[c]}</span><span class="meter"><i style="width:${Math.round(Math.abs(x)/tmax*100)}%;background:${x>=0?'var(--up-bar)':'var(--down-bar)'}"></i></span><b class="${cl(x)}" style="width:84px;text-align:right">${sg(x)}</b></div>`).join('')}
+     <span class="note">Dalam sen per 0,01 lot. Risiko kecil = sinyal yang paling diragukan.</span></div>`:''}
+    ${tr.rows.length?`<div class="card stack" style="gap:8px"><span class="h">Trade terakhir di backtest</span>${tr.rows.map(t=>`<div class="row" style="font-size:13px"><span class="q">${esc(t.when.slice(0,10))} · ${esc({SL:'kena SL',TP:'kena TP',waktu:'waktu habis',keluar:'aturan keluar'}[t.status]||t.status)}</span><b class="${cl(t.sen??t.r20)}">${t.sen!=null?sen(t.sen):sg(t.r20)+' per $20'}</b></div>`).join('')}</div>`:''}
+   </div></div></div>`;}
+
+// ---------- LAB BACKTEST ----------
+let TF={},BTP=null;
+async function viewLab(){const list=await api('/api/backtests');AFTER.push(()=>{if(list.length)showBt(list[0].id)});
+  return `<div class="stack"><a href="#strategi" class="back">${ic('left',18)}Strategi</a><div><h1>Lab backtest</h1><div class="lbl">Uji ulang strategi di data broker. Memakai mesin yang sama dengan sinyal live.</div></div>
+   <div class="cols"><div class="stack"><div id="btout"></div></div><div class="stack">
+   <div class="card stack" style="gap:8px"><span class="h">Hasil tersimpan</span>${list.length?`<select id="btsel" onchange="showBt(this.value)">${list.map(b=>`<option value="${b.id}">${esc(b.created)} · ${esc(b.params.start)} s/d ${esc(b.params.end||'hari ini')}</option>`).join('')}</select>
+    <button class="btn" onclick="refreshBt(this)">Perbarui sampai hari ini</button>`:'<span class="note">Belum ada. Jalankan dengan pilihan di bawah.</span>'}
+    <span class="note">"Perbarui" menjalankan ulang pilihan yang sedang dibuka sampai data terbaru, lalu menyimpannya sebagai hasil baru (20–60 detik).</span></div>
+   <details class="card"${list.length?'':' open'}><summary class="row"><span class="h">Jalankan dengan pilihan baru</span>${ic('chev',16)}</summary>
+    <div style="margin-top:8px">${URUT.map(k=>`<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input type="checkbox" class="bk" value="${k}" checked style="width:auto"> ${esc(nama(k))}</label>`).join('')}</div>
+    <label class="f">Mulai</label><input type="date" id="bs" value="2024-07-10"><label class="f">Sampai (kosong = hari ini)</label><input type="date" id="be">
+    <label class="f">Sinyal yang diikutkan</label><select id="bc">${CLS.map(c=>`<option value="${c}" ${c==='VERY HIGH'?'selected':''}>${MX[c]}</option>`).join('')}</select>
+    <button class="btn" style="margin-top:12px;width:100%" onclick="runBt(null,this)">Jalankan dan simpan</button></details></div></div></div>`;}
+async function refreshBt(b){if(BTP)runBt(Object.assign({},BTP,{end:null}),b);}
+async function runBt(p,b){if(!p)p={kinds:[...document.querySelectorAll('.bk:checked')].map(x=>x.value),start:$('#bs').value,end:$('#be').value||null,max_class:$('#bc').value};
+  if(b)b.disabled=true;$('#btout').innerHTML='<div class="card q">Menjalankan backtest… (20–60 detik)</div>';
+  const d=await post('/api/backtest',p);if(d.error){$('#btout').innerHTML=`<div class="card down">${esc(d.error)}</div>`;if(b)b.disabled=false;return;}STRAT=null;render();}
+async function showBt(id){$('#btout').innerHTML='<div class="card q">Memuat…</div>';const d=await api('/api/backtests/'+id);if(d.error){$('#btout').innerHTML=`<div class="card down">${esc(d.error)}</div>`;return;}BTP=d.params;renderBt(d);}
+function renderBt(d){const S=d.sen,a=S?S.all:d.all||{},u=S?' sen':'',f=v=>S?sen(v):sg(v)+' per $20',pr=d.params||{};
+  const per=S?S.kind:d.kind;
+  $('#btout').innerHTML=`<div class="card stack" style="gap:10px"><span class="lbl">Dibuat ${esc(d.created)} WIB · ${esc(pr.start)} s/d ${esc(pr.end||d.data_end||'hari ini')} · ${esc(MX[pr.max_class]||pr.max_class)}</span>
+   <span class="big ${cl(a.total)}">${f(a.total)}</span>
+   <div class="tiles">${[['Trade',nm(a.n,0)],['Menang',nm(a.win)+'%'],['Rata-rata',f(a.avg)],['Untung : rugi',nm(a.pf,2)],['Turun terdalam',nm(a.dd)+(S?' sen':'')]].map(([l,v])=>`<div class="tile"><span class="lbl">${l}</span><b>${v}</b></div>`).join('')}</div>
+   ${S?'<span class="note">Dalam sen per 0,01 lot, biaya broker sudah dihitung.</span>':'<span class="note">Hasil lama (per $20 risiko). Tekan "Perbarui sampai hari ini" untuk angka dalam sen.</span>'}
+   ${d.baseline?`<span class="note">Pembanding: masuk acak di jam dan arah yang sama rata-rata ${sg(d.baseline.avg)} per $20.</span>`:''}${d.smt_note?`<span class="note">${esc(d.smt_note)}</span>`:''}</div>
+   <div class="card stack" style="gap:8px"><span class="h">Per strategi</span><div class="scroll"><table class="tbl"><tr><th>Strategi</th><th class="r">Trade</th><th class="r">Menang</th><th class="r">Hasil</th><th class="r">Turun terdalam</th></tr>
+    ${URUT.filter(k=>per&&per[k]).map(k=>`<tr><td><a href="#strategi/${encodeURIComponent(k)}" class="up">${esc(nama(k))}</a></td><td class="r">${nm(per[k].n,0)}</td><td class="r">${nm(per[k].win)}%</td><td class="r ${cl(per[k].total)}">${f(per[k].total)}</td><td class="r">${nm(per[k].dd)}${u}</td></tr>`).join('')}</table></div></div>
+   <div class="card stack" style="gap:8px"><span class="h">2024–25 vs 2026</span><span class="note">Lolos bila positif di kedua periode dan di atas masuk acak (per $20 risiko).</span><div class="scroll"><table class="tbl"><tr><th>Periode</th><th class="r">Trade</th><th class="r">Hasil per $20</th></tr>${Object.entries(d.period||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${nm(v.n,0)}</td><td class="r ${cl(v.total)}">${sg(v.total)}</td></tr>`).join('')}</table></div></div>
+   <div class="card stack" style="gap:8px"><span class="h">Trade</span><div id="trf"></div><div id="trs" class="note"></div><div id="trt"></div></div>`;
+  TF={id:d.id,kind:'',cls:'',side:'',status:'',year:'',page:0};loadTrades();}
 const EXN={SL:'kena SL',TP:'kena TP',waktu:'waktu habis',keluar:'aturan keluar'};
-async function loadTrades(){const q=new URLSearchParams({kind:TF.kind,cls:TF.cls,side:TF.side||0,status:TF.status,year:TF.year,page:TF.page,per:15});
+async function loadTrades(){const q=new URLSearchParams({kind:TF.kind,cls:TF.cls,side:TF.side||0,status:TF.status,year:TF.year,page:TF.page,per:12});
   const d=await api(`/api/backtests/${TF.id}/trades?${q}`);if(!$('#trt'))return;const f=d.facets,sm=d.summary;
-  const sel=(k,lab,opts)=>`<label style="margin:0">${lab}<select style="display:block;margin-top:4px" onchange="TF.${k}=this.value;TF.page=0;loadTrades()"><option value="">Semua</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(TF[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-  $('#trf').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px">${sel('kind','Strategi',KORDER.filter(k=>f.kind.includes(k)).map(k=>[k,kn(k)]))}${sel('cls','Risiko',CLS.filter(c=>f.cls.includes(c)).map(c=>[c,'Risiko '+CP[c]]))}
-   ${sel('side','Arah',[[1,'Beli'],[-1,'Jual']])}${sel('status','Hasil',f.status.map(x=>[x,EXN[x]||x]))}${sel('year','Tahun',f.yr.map(y=>[y,y]))}</div>`;
-  $('#trs').innerHTML=sm.n?`${nm(sm.n,0)} trade · menang ${nm(sm.win)}% · total <span class="${sm.total>=0?'pos':'neg'}">${sg(sm.total)}</span> per $20 · rata-rata ${sg(sm.avg)} · untung/rugi ${nm(sm.pf,2)}`:'Tidak ada trade dengan filter ini.';
+  const sel=(k,lab,opts)=>`<label style="flex:1 1 130px"><span class="lbl">${lab}</span><select onchange="TF.${k}=this.value;TF.page=0;loadTrades()"><option value="">Semua</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(TF[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  $('#trf').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px">${sel('kind','Strategi',URUT.filter(k=>f.kind.includes(k)).map(k=>[k,nama(k)]))}${sel('cls','Risiko',CLS.filter(c=>f.cls.includes(c)).map(c=>[c,'Risiko '+CP[c]]))}${sel('side','Arah',[[1,'Beli'],[-1,'Jual']])}${sel('status','Hasil',f.status.map(x=>[x,EXN[x]||x]))}${sel('year','Tahun',f.yr.map(y=>[y,y]))}</div>`;
+  $('#trs').innerHTML=sm.n?`${nm(sm.n,0)} trade · menang ${nm(sm.win)}% · total ${sm.total_sen!=null?sen(sm.total_sen):sg(sm.total)+' per $20'}`:'Tidak ada trade dengan filter ini.';
   const n=Math.max(1,Math.ceil(sm.n/d.per));
-  $('#trt').innerHTML=`<div class="scroll"><table class="tt"><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Risiko</th><th>Keluar</th><th class="r">per $20</th></tr>${d.rows.map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(kn(t.kind))} ${t.side>0?'BELI':'JUAL'}</td><td>${cls(t.cls)}</td><td>${esc(EXN[t.status]||t.status)}</td><td class="r ${t.r20>=0?'pos':'neg'}">${sg(t.r20)}</td></tr>`).join('')}</table></div>`+
+  $('#trt').innerHTML=`<div class="scroll"><table class="tbl"><tr><th>Masuk (WIB)</th><th>Sinyal</th><th>Keluar</th><th class="r">Hasil</th></tr>${d.rows.map(t=>`<tr><td>${esc(t.when)}</td><td>${esc(nama(t.kind))} ${t.side>0?'BELI':'JUAL'} ${risk(t.cls)}</td><td>${esc(EXN[t.status]||t.status)}</td><td class="r ${cl(t.sen??t.r20)}">${t.sen!=null?sen(t.sen):sg(t.r20)}</td></tr>`).join('')}</table></div>`+
    (n>1?`<div class="pager"><button onclick="TF.page--;loadTrades()" ${TF.page===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${TF.page+1} dari ${n}</span><button onclick="TF.page++;loadTrades()" ${TF.page>=n-1?'disabled':''}>Berikutnya ›</button></div>`:'');}
-R.pengaturan=async()=>{const [s,g]=await Promise.all([api('/api/settings'),api('/api/guard')]);
-  return `<div class="card"><label>Modal (USD)</label><input id="smodal" type="number" value="${esc(s.modal)}">
-  <label>Sinyal yang dikirim ke Telegram</label><select id="scls">${CLS.map(c=>`<option value="${c}" ${c===s.notify_max_class?'selected':''}>${MX[c]}</option>`).join('')}</select>
-  <label>Jam tenang (WIB, contoh 00-05)</label><input id="squiet" value="${esc(s.quiet_hours)}">
-  <div style="margin-top:10px"><button class="btn" onclick="saveSet()">Simpan</button></div>
-  <div class="note">Besar risiko per sinyal: 1% modal untuk sinyal paling meyakinkan, lalu 0,75%, 0,5%, dan 0,25% untuk yang paling meragukan. Dasarnya di menu Strategi.</div></div>
-  ${autoCard(s)}${healthCard(g)}
-  <div class="card"><div class="lbl">Sambungan</div><table><tr><td>Mode</td><td class="r val">${esc(s.mode)}</td></tr><tr><td>MT5</td><td class="r val">${s.mt5?(s.mt5.connected?'tersambung':'tidak tersambung')+' · '+esc(s.mt5.server||'')+' · '+esc(s.mt5.gold||''):'belum ada data dari EA'}</td></tr><tr><td>OANDA</td><td class="r val">${s.oanda?'terpasang':'belum (isi OANDA_TOKEN di .env)'}</td></tr>
-  <tr><td>Telegram</td><td class="r val">${s.telegram?'terpasang · <button class="btn" onclick="tgTest(this)">Kirim pesan tes</button> <span id="tgres"></span>':'belum (isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di .env)'}</td></tr></table></div>`;};
-async function tgTest(b){b.disabled=true;$('#tgres').textContent='mengirim…';const d=await api('/api/telegram/test',{method:'POST'});$('#tgres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi sebentar';b.disabled=false;}
-function healthCard(g){const t=g.checked?new Date(g.checked*1000+25200000).toISOString().slice(11,19):null;
-  const lamp=o=>o===true?'<span class="pill pos">sehat</span>':o===false?'<span class="pill neg">rusak</span>':'<span class="pill muted">tidak dicek</span>';
-  return `<div class="card"><div class="lbl">Kesehatan sistem (Mata Kedua)</div>
-  <table>${(g.items||[]).map(i=>`<tr><td><b>${esc(i.key)}</b> ${esc(i.name)}<div class="note" style="margin-top:2px">${esc(i.detail)}</div></td><td class="r">${lamp(i.ok)}</td></tr>`).join('')}</table>
-  <div class="note">${t?'Dicek tiap menit, terakhir '+t+' WIB.':'Belum dicek: penjaga berjalan tiap menit di mode MT5.'} Kerusakan dikabarkan ke Telegram (tetap dikirim di jam tenang), diulang tiap 60 menit sampai pulih. Laporan pagi 06:30 WIB tiap hari pasar, rapor Minggu 19:00 WIB.</div>
-  <div style="margin-top:8px"><button class="btn" onclick="guardReport(this)">Kirim rapor sekarang</button> <span id="grres" class="note"></span></div></div>`;}
-async function guardReport(b){b.disabled=true;$('#grres').textContent='mengirim…';const d=await api('/api/guard/report',{method:'POST'});$('#grres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi sebentar';b.disabled=false;}
-function autoCard(s){const e=s.ea,sp=(e&&e.spec)||{},ago=e?Math.round(Date.now()/1000-e.seen):null;
-  const live=ago!==null&&ago<60;
-  return `<div class="card"><div class="lbl">Order otomatis (akun MT5)</div><div class="big ${s.auto_trade?'pos':''}">${s.auto_trade?'ON':'OFF'}</div>
-  <button class="btn" onclick="setAuto(${!s.auto_trade})">${s.auto_trade?'Matikan':'Nyalakan'}</button>
-  <table style="margin-top:8px"><tr><td>EA SniperOrder</td><td class="r val">${e?(live?'tersambung':'terakhir '+esc(ago)+' detik lalu'):'belum pernah tersambung'}</td></tr>
-  ${e?`<tr><td>Simbol · mata uang</td><td class="r val">${esc(sp.symbol||'?')} · ${esc(sp.currency||'?')}</td></tr>
-  <tr><td>Nilai ${esc(String(s.lot).replace('.',','))} lot per $1 gerak emas</td><td class="r val ${e.ok?'':'neg'}">${sp.value==null?'?':nm(sp.value,4)} ${esc(sp.currency||'')}${e.ok?'':' · DITAHAN (lebih dari 1 sen)'}</td></tr>
-  <tr><td>Algo Trading di MT5</td><td class="r val ${sp.trade_allowed?'':'neg'}">${sp.trade_allowed?'menyala':'mati (tekan tombol Algo Trading)'}</td></tr>
-  ${sp.hedging===false?'<tr><td>Jenis akun</td><td class="r val neg">netting · DITAHAN (butuh akun hedging)</td></tr>':''}
-  <tr><td>Saldo · ekuitas</td><td class="r val">${px(e.balance)} · ${px(e.equity)}</td></tr><tr><td>Posisi terbuka</td><td class="r val">${esc(e.positions??0)}</td></tr>`:''}</table>
-  <div class="note">Setiap sinyal dibuka ${esc(String(s.lot).replace('.',','))} lot dengan SL/TP terpasang di broker. OFF hanya menghentikan order baru; posisi yang sudah terbuka tetap dijaga SL dan ditutup sesuai aturan.</div></div>`;}
+
+// ---------- AKUN ----------
+async function viewAkun(){const [s,g]=await Promise.all([api('/api/settings'),api('/api/guard')]);const e=s.ea,sp=(e&&e.spec)||{},ago=e?Math.round(Date.now()/1000-e.seen):null,live=ago!==null&&ago<60;
+  const bad=(g.items||[]).filter(i=>i.ok===false);
+  const rowS=(a,b,c='')=>`<div class="row" style="padding:12px 0;border-top:1px solid var(--line2)"><span class="q">${a}</span><b class="${c}" style="text-align:right">${b}</b></div>`;
+  const toggle=`<div class="hero row" style="gap:14px"><div class="stack" style="gap:4px"><b style="font-size:16px">Order otomatis ${s.auto_trade?'ON':'OFF'}</b><span class="lbl q">${s.auto_trade?'Tiap sinyal dibuka 0,01 lot dengan SL/TP di broker. Matikan kapan saja.':'Sinyal baru tidak dibuka. Posisi terbuka tetap dijaga SL/TP.'}</span></div>
+   <button role="switch" aria-checked="${s.auto_trade}" aria-label="Order otomatis" onclick="setAuto(${!s.auto_trade})" style="flex-shrink:0;width:56px;height:32px;padding:3px;border:0;border-radius:999px;cursor:pointer;display:flex;justify-content:${s.auto_trade?'flex-end':'flex-start'};background:${s.auto_trade?'var(--up-bar)':'#3A3F44'}"><span style="width:26px;height:26px;border-radius:50%;background:#fff"></span></button></div>`;
+  const akun=`<div class="card" style="padding:4px 16px">${e?rowS('Bot di MT5',live?'tersambung':'terakhir '+ago+' detik lalu',live?'up':'down')+rowS('Akun',`${esc(sp.server||'?')} · ${esc(sp.currency||'?')}`)+rowS('Saldo',px(e.balance)+' '+esc(sp.currency||''))+rowS('Ekuitas',px(e.equity)+' '+esc(sp.currency||''))+
+    rowS('Nilai 0,01 lot per $1 gerak',`${sp.value==null?'?':nm(sp.value,4)} ${esc(sp.currency||'')}${e.ok?'':' · DITAHAN'}`,e.ok?'':'down')+rowS('Algo Trading',sp.trade_allowed?'menyala':'mati',sp.trade_allowed?'':'down')+rowS('Posisi bot terbuka',e.positions??0)
+    :'<div class="note" style="padding:12px 0">EA SniperOrder belum pernah tersambung.</div>'}</div>`;
+  const t=g.checked?hm(g.checked):null;
+  const health=`<div class="card stack" style="gap:10px"><div class="row"><span class="h">Kesehatan sistem</span>${bad.length?`<span class="pill p-down">${bad.length} rusak</span>`:'<span class="pill p-up">Semua sehat</span>'}</div>
+   ${(g.items||[]).map(i=>`<div class="row" style="justify-content:flex-start;gap:10px;font-size:13px">${i.ok===true?ic('check',18,'var(--up)',2.5):i.ok===false?ic('warn',18,'var(--down)'):'<span style="width:18px;text-align:center" class="q">–</span>'}<span style="flex:1"><b>${esc(i.name)}</b><br><span class="lbl">${esc(i.detail)}</span></span></div>`).join('')}
+   <span class="note">${t?'Dicek tiap menit, terakhir '+t+' WIB. ':''}Kerusakan dikabarkan ke Telegram (juga di jam tenang), diulang tiap 60 menit sampai pulih.</span>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="guardReport(this)">Kirim rapor sekarang</button><span id="grres" class="note" style="align-self:center"></span></div></div>`;
+  const tg=`<div class="card stack" style="gap:8px"><div class="row"><span class="h">Telegram</span>${s.telegram?'<span class="pill p-up">terhubung</span>':'<span class="pill p-down">belum diatur</span>'}</div>
+   <span class="note">Kabar order, peringatan, laporan pagi 06:30, kompas sesi 3× sehari, rapor Minggu 19:00. Perintah: /status /posisi /kompas /rapor /off /on /tutupsemua.</span>
+   ${s.telegram?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="tgTest(this)">Kirim pesan tes</button><span id="tgres" class="note" style="align-self:center"></span></div>':''}</div>`;
+  const pengaturan=`<details class="card"><summary class="row"><span class="h">Pengaturan sinyal</span>${ic('chev',16)}</summary>
+   <label class="f">Modal (USD, untuk hitung lot di kartu sinyal)</label><input id="smodal" type="number" value="${esc(s.modal)}">
+   <label class="f">Sinyal yang dikirim ke Telegram</label><select id="scls">${CLS.map(c=>`<option value="${c}" ${c===s.notify_max_class?'selected':''}>${MX[c]}</option>`).join('')}</select>
+   <label class="f">Jam tenang (WIB, contoh 00-05)</label><input id="squiet" value="${esc(s.quiet_hours)}">
+   <button class="btn" style="margin-top:12px" onclick="saveSet(this)">Simpan</button></details>`;
+  const sambungan=`<div class="card" style="padding:4px 16px">${rowS('Mode',esc(s.mode))}${rowS('Harga MT5',s.mt5?(s.mt5.connected?'tersambung':'tidak tersambung')+' · '+esc(s.mt5.gold||''):'belum ada data')}${rowS('OANDA',s.oanda?'terpasang':'belum')}
+   <div class="row" style="padding:12px 0;border-top:1px solid var(--line2)"><span class="q">Tampilan lama</span><a href="/lama" class="up" style="font-weight:700">Buka ${ic('right',14)}</a></div></div>`;
+  return `<div class="stack"><div><h1>Akun</h1><div class="lbl">Bot, akun broker, dan kesehatan sistem</div></div>
+   <div class="cols"><div class="stack">${toggle}${akun}${pengaturan}</div><div class="stack">${health}${tg}${sambungan}</div></div></div>`;}
 async function setAuto(on){if(on&&!confirm('Nyalakan order otomatis? Setiap sinyal baru akan dibuka 0,01 lot di akun MT5 Anda.'))return;
-  await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auto_trade:on})});render();}
-async function saveSet(){await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modal:$('#smodal').value,notify_max_class:$('#scls').value,quiet_hours:$('#squiet').value})});render();}
-let RT=0;   // hanya hasil klik terakhir yang ditampilkan (halaman lambat tidak menimpa yang baru)
-async function render(){const my=++RT;try{const h=await page();if(my===RT)$('#main').innerHTML=h;}catch(e){if(my===RT)$('#main').innerHTML=`<div class="card neg">Gagal memuat: ${esc(e.message)}</div>`;}
-  if(tab!=='beranda'){api('/api/beranda').then(d=>$('#sub').textContent=`${d.now_wib} WIB · mode ${modeName(d.mode)}`)}}
-api('/api/instruments').then(x=>{INSTS=x}).catch(()=>{}).finally(()=>{instBar();nav();render();});setInterval(()=>{if(tab==='beranda'||tab==='sinyal')render()},15000);
+  if(!on&&!confirm('Matikan order otomatis? Sinyal baru tidak akan dibuka. Posisi yang sudah terbuka tetap dijaga SL/TP.'))return;
+  await post('/api/settings',{auto_trade:on});boot(false);}
+async function saveSet(b){b.disabled=true;await post('/api/settings',{modal:$('#smodal').value,notify_max_class:$('#scls').value,quiet_hours:$('#squiet').value});b.textContent='Tersimpan';setTimeout(()=>{b.disabled=false;b.textContent='Simpan'},1500);}
+async function tgTest(b){b.disabled=true;$('#tgres').textContent='mengirim…';const d=await post('/api/telegram/test');$('#tgres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi';b.disabled=false;}
+async function guardReport(b){b.disabled=true;$('#grres').textContent='mengirim…';const d=await post('/api/guard/report');$('#grres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi';b.disabled=false;}
+
+// ---------- render ----------
+const VIEWS={hari:viewHari,chart:viewChart,hasil:viewHasil,strategi:viewStrategi,akun:viewAkun};
+let RT=0,AFTER=[];   // AFTER: gambar chart dll. sesudah HTML halaman terpasang
+async function render(){const my=++RT;drawNav();const v=VIEWS[route()[0]]||viewHari;
+  try{AFTER=[];const h=await v();const run=AFTER;if(my===RT){$('#main').innerHTML=h;run.forEach(f=>{try{f()}catch(e){}});}}catch(e){if(my===RT)$('#main').innerHTML=`<div class="card down">Gagal memuat: ${esc(e.message)}</div>`;}}
+async function boot(full=true){try{const [ins,s,g]=await Promise.all([api('/api/instruments'),api('/api/settings'),api('/api/guard')]);INSTS=ins;
+  const bad=(g.items||[]).filter(i=>i.ok===false).length;drawBot(s,bad?`${bad} pemeriksaan rusak`:'Semua pemeriksaan sehat');drawMarket();}catch(e){}
+  $('#clock2').textContent=jamPanjang();
+  if(full!==null)render();}
+$('#mark1').innerHTML=ICON.mark;$('#mark2').innerHTML=ICON.mark;$('#chev1').innerHTML=ic('chev',18,'var(--quiet)');$('#chev2').innerHTML=ic('chev',18,'var(--quiet)');
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
+boot();
+setInterval(()=>{const r=route()[0];if((r==='hari'||r==='')&&!$('#sheet').classList.contains('on')&&!document.querySelector('#main details[open]:not(#konteks)'))boot(true);else boot(null);},20000);
 </script>
 </body>
 </html>

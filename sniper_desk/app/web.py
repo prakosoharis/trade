@@ -44,6 +44,8 @@ def sig_dict(r):
     d['exit_wib'] = wib_s(d['exit_t'], '%a %d %b %H:%M') if d['exit_t'] else None
     d['r20'] = round(d['r'] * 20, 1) if d['r'] is not None else None
     d['float20'] = round(d['float_r'] * 20, 1) if d['float_r'] is not None else None
+    d['sen'] = round(d['r'] * d['sl_dist'], 1) if d['r'] is not None and d['sl_dist'] else None          # sen per 0,01 lot
+    d['float_sen'] = round(d['float_r'] * d['sl_dist'], 1) if d['float_r'] is not None and d['sl_dist'] else None
     o = db.conn().execute('SELECT id, side, state, open_px, ticket, profit_sen, reason, msg FROM orders WHERE sig_id=?', (d['id'],)).fetchone()
     if o:                                         # order nyata bot untuk sinyal ini (0,01 lot cent: $1 gerak = 1 sen)
         o = dict(o, state_w=orders.STATE.get(o['state'], o['state']))
@@ -57,6 +59,26 @@ def sig_dict(r):
 @app.get('/')
 def index():
     return FileResponse(os.path.join(STATIC, 'index.html'))
+
+
+@app.get('/lama')
+def index_lama():
+    """Tampilan lama, cadangan selama masa transisi tampilan baru."""
+    return FileResponse(os.path.join(STATIC, 'lama.html'))
+
+
+@app.post('/api/ide')
+def ide_strategi(body: dict = Body(default={})):
+    """Ide strategi dari tombol Ajukan strategi: disimpan dan dikabarkan ke Telegram, diuji lewat chat dengan Claude."""
+    from . import notify
+    text = str(body.get('text') or '').strip()[:2000]
+    if not text:
+        return dict(ok=False)
+    xs = (db.kv_get('ide_strategi') or [])[-99:]
+    xs.append(dict(t=int(time.time()), text=text))
+    db.kv_set('ide_strategi', xs)
+    notify.send(f'Ide strategi baru dari aplikasi:\n{text}')
+    return dict(ok=True, n=len(xs))
 
 
 @app.get('/api/beranda')
@@ -130,8 +152,8 @@ def instrument_list():
 def jurnal(riwayat: int = 0, inst: str = ''):
     q = "SELECT * FROM signals WHERE status!='aktif'" + ('' if riwayat else " AND source!='riwayat'") + (' AND inst=?' if inst else '')
     rows = [sig_dict(r) for r in db.conn().execute(q + ' ORDER BY exit_t', [inst] if inst else []).fetchall()]
-    tr = [dict(r20=r['r20'] or 0, exit_t=r['exit_t'], kind=r['kind'], cls=r['cls']) for r in rows]
-    out = dict(all=backtest.stats(tr), progress=len(rows), target=100, rows=list(reversed(rows)))
+    tr = [dict(r20=r['r20'] or 0, sen=r['sen'] or 0, exit_t=r['exit_t'], kind=r['kind'], cls=r['cls']) for r in rows]
+    out = dict(all=backtest.stats(tr), progress=len(rows), target=100, rows=list(reversed(rows)), sen=backtest.sen_block(tr))
     out['kind_cls'] = backtest.kind_cls(tr)
     for key in ('kind', 'cls'):
         g = {}
@@ -183,13 +205,15 @@ def backtest_trades(bid: int, kind: str = '', cls: str = '', side: int = 0, stat
     per = max(1, min(per, 100))
     sm = c.execute(f'SELECT COUNT(*) n, SUM(r20>0) win, SUM(r20) total, SUM(CASE WHEN r20>0 THEN r20 ELSE 0 END) pos, '
                    f'SUM(CASE WHEN r20<0 THEN -r20 ELSE 0 END) neg FROM backtest_trades WHERE {where}', a).fetchone()
+    sm_sen = c.execute(f'SELECT SUM(sen) s FROM backtest_trades WHERE {where}', a).fetchone()['s']
     rows = c.execute(f'SELECT * FROM backtest_trades WHERE {where} ORDER BY t_entry DESC LIMIT ? OFFSET ?',
                      a + [per, max(0, page) * per]).fetchall()
     facets = {col: [r[0] for r in c.execute(f'SELECT DISTINCT {col} FROM backtest_trades WHERE bt_id=? ORDER BY 1', (bid,))]
               for col in ('kind', 'cls', 'status', 'yr')}
     n = sm['n'] or 0
     summary = dict(n=n, win=round(100 * (sm['win'] or 0) / n, 1) if n else None, total=round(sm['total'] or 0, 1),
-                   avg=round((sm['total'] or 0) / n, 2) if n else None, pf=round(sm['pos'] / sm['neg'], 2) if sm['neg'] else None)
+                   avg=round((sm['total'] or 0) / n, 2) if n else None, pf=round(sm['pos'] / sm['neg'], 2) if sm['neg'] else None,
+                   total_sen=round(sm_sen, 1) if sm_sen is not None else None)
     return dict(summary=summary, page=page, per=per, facets=facets,
                 rows=[dict(dict(r), when=wib_s(r['t_entry'], '%Y-%m-%d %H:%M')) for r in rows])
 
@@ -200,8 +224,10 @@ def strategies():
     from .arsip import ARSIP
     from .strategies import STRATEGIES
     r = db.conn().execute('SELECT id, created, result FROM backtests ORDER BY id DESC LIMIT 1').fetchone()
-    last = json.loads(r['result']).get('kind', {}) if r else {}
-    return dict(items=[dict(s, label=f"{s['name']} · {s['tag']}", result=last.get(s['kind'])) for s in STRATEGIES],
+    res = json.loads(r['result']) if r else {}
+    last = res.get('kind', {})
+    return dict(items=[dict(s, label=f"{s['name']} · {s['tag']}", result=last.get(s['kind'])) for s in STRATEGIES], sen=res.get('sen'),
+                params=json.loads(db.conn().execute('SELECT params FROM backtests WHERE id=?', (r['id'],)).fetchone()['params']) if r else None,
                 arsip=[dict(a, result=last.get(a.get('kind'))) for a in ARSIP],
                 backtest=dict(id=r['id'], created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M')) if r else None)
 
@@ -268,8 +294,8 @@ def ea_report(body: dict = Body(default={})):
 
 
 @app.get('/api/orders')
-def order_list(page: int = 0, inst: str = ''):
-    return orders.rows(max(0, page), inst=inst)
+def order_list(page: int = 0, inst: str = '', per: int = 15):
+    return orders.rows(max(0, page), per=min(max(per, 1), 500), inst=inst)
 
 
 @app.post('/api/telegram/test')

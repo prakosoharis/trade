@@ -13,13 +13,13 @@ def _m(s):
     return calendar.timegm(datetime.strptime(s, '%Y-%m-%d').timetuple()) // 60
 
 
-def stats(trades):
-    usd = [t['r20'] for t in trades]
+def stats(trades, key='r20'):
+    usd = [t[key] for t in trades]
     if not usd:
         return dict(n=0)
     eq = pk = dd = 0.0; curve = []
     for t in sorted(trades, key=lambda x: x['exit_t']):
-        eq += t['r20']; pk = max(pk, eq); dd = max(dd, pk - eq); curve.append([t['exit_t'], round(eq, 2)])
+        eq += t[key]; pk = max(pk, eq); dd = max(dd, pk - eq); curve.append([t['exit_t'], round(eq, 2)])
     pos = sum(u for u in usd if u > 0); neg = -sum(u for u in usd if u < 0)
     return dict(n=len(usd), win=round(100 * sum(u > 0 for u in usd) / len(usd), 1), total=round(sum(usd), 1),
                 avg=round(sum(usd) / len(usd), 2), pf=round(pos / neg, 2) if neg else None, dd=round(dd, 1), curve=curve)
@@ -43,9 +43,11 @@ def run(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH', baselin
             continue
         trades.append(dict(kind=s['kind'], side=s['side'], cls=s['cls'], t_entry=s['t_entry'], entry=round(s['entry'], 2),
                            exit_t=res['exit_t'], exit_px=res['exit_px'], status=res['status'], r20=round(res['r'] * 20, 2),
+                           sen=round(res['r'] * s['s'], 2),          # sen per 0,01 lot akun cent ($1 gerak = 1 sen), biaya sudah dihitung
                            when=wib_s(s['t_entry'], '%Y-%m-%d %H:%M')))
     out = dict(all=stats(trades), smt_note=None if silver else 'SMT butuh data perak H1 dari MT5; periode ini belum punya data perak')
     out['kind_cls'] = kind_cls(trades)
+    out['sen'] = sen_block(trades)
     for key, f in (('kind', lambda t: t['kind']), ('cls', lambda t: t['cls']),
                    ('period', lambda t: '2026' if wib_s(t['t_entry'], '%Y') >= '2026' else '2024-25'),
                    ('month', lambda t: wib_s(t['exit_t'], '%Y-%m'))):
@@ -87,6 +89,24 @@ def kind_cls(trades):
     return dict(out)
 
 
+def sen_block(trades):
+    """Ringkasan dalam sen per 0,01 lot (satuan akun Haris): semua, per strategi, per risiko, per bulan, strategi × risiko/bulan."""
+    if not trades or 'sen' not in trades[0]:
+        return None
+    month = lambda t: wib_s(t['exit_t'], '%Y-%m')
+    g = lambda f: {k: [t for t in trades if f(t) == k] for k in sorted({f(t) for t in trades})}
+    no_curve = lambda xs: {x: v for x, v in stats(xs, 'sen').items() if x != 'curve'}
+    out = dict(all=dict(stats(trades, 'sen'), curve=thin(stats(trades, 'sen').get('curve') or [])))
+    out['kind'] = {k: no_curve(v) for k, v in g(lambda t: t['kind']).items()}
+    out['cls'] = {k: no_curve(v) for k, v in g(lambda t: t['cls']).items()}
+    out['month'] = {k: round(sum(t['sen'] for t in v), 1) for k, v in g(month).items()}
+    out['kind_cls'] = {k: {c: round(sum(t['sen'] for t in v if t['cls'] == c), 1) for c in {t['cls'] for t in v}}
+                       for k, v in g(lambda t: t['kind']).items()}
+    out['kind_month'] = {k: {m: round(sum(t['sen'] for t in v if month(t) == m), 1) for m in sorted({month(t) for t in v})}
+                         for k, v in g(lambda t: t['kind']).items()}
+    return out
+
+
 def thin(curve, n=300):
     """Kurva akun cukup sekitar 300 titik untuk digambar; titik terakhir selalu ikut."""
     if len(curve) <= n:
@@ -96,10 +116,10 @@ def thin(curve, n=300):
 
 
 def save_trades(c, bt_id, trades):
-    c.executemany('INSERT INTO backtest_trades (bt_id, kind, side, cls, t_entry, entry, exit_t, exit_px, status, r20, yr) '
-                  'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    c.executemany('INSERT INTO backtest_trades (bt_id, kind, side, cls, t_entry, entry, exit_t, exit_px, status, r20, yr, sen) '
+                  'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                   [(bt_id, t['kind'], t['side'], t['cls'], t['t_entry'], t.get('entry'), t['exit_t'], t.get('exit_px'), t['status'],
-                    t['r20'], wib_s(t['t_entry'], '%Y')) for t in trades])
+                    t['r20'], wib_s(t['t_entry'], '%Y'), t.get('sen')) for t in trades])
 
 
 def run_and_save(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH'):
