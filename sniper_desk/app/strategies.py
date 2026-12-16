@@ -71,7 +71,7 @@ STRATEGIES = [
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
-MULAI = {'ASIA': 29961780, 'PAGI7': 29961780}          # live sejak 17 Des 2026 00:00 WIB (menit UTC); sinyal sebelumnya = riwayat
+MULAI = {'ASIA': 29957340, 'PAGI7': 29957340}          # live sejak 17 Des 2026 00:00 WIB (menit UTC); sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
 
 
