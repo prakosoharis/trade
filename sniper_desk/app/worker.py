@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 
-from .strategies import GUGUR
+from .strategies import GUGUR, MULAI
 from . import config, db, guard, kompas, notify, orders
 from .engine.core import Ctx, Market
 from .engine.rules import detect, lot_for, track
@@ -91,7 +91,7 @@ class Worker(threading.Thread):
             res = track(m, s, now)
             if row is None:
                 lot, pct, warn = lot_for(s['cls'], s['s'], modal)
-                fresh = s['t_entry'] >= started
+                fresh = s['t_entry'] >= max(started, MULAI.get(s['kind'], 0))   # strategi baru: sinyal sebelum mulai live = riwayat
                 src = (config.MODE if fresh else 'riwayat')
                 s.update(lot=lot, pct=pct)
                 why = s['why_full'] + (f' Catatan lot: {warn}.' if warn else '')
