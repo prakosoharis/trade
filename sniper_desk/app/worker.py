@@ -3,6 +3,7 @@ import logging
 import threading
 import time
 
+from .strategies import GUGUR
 from . import config, db, guard, kompas, notify, orders
 from .engine.core import Ctx, Market
 from .engine.rules import detect, lot_for, track
@@ -73,7 +74,7 @@ class Worker(threading.Thread):
             return
         m = Market(rows, self.ctx)
         silver = [(r['t'], r['h'], r['l']) for r in db.candles('XAG_USD', 'H1', now - 80 * 1440, now)]
-        sigs = detect(m, silver)
+        sigs = [s for s in detect(m, silver) if s['kind'] not in GUGUR]   # strategi gugur tidak dicari lagi
         started = db.kv_get('started_at')
         if started is None:
             started = now; db.kv_set('started_at', now)

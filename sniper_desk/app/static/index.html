@@ -137,7 +137,8 @@ const NAMA={'B1':'Beli pagi','POLA GANDA':'Pola ganda','P1':'Tembus high kemarin
 const KODE={'B1':'B1','POLA GANDA':'PG','P1':'P1','SMT':'SMT','T1':'T1'};
 const SINGKAT={'B1':'Beli 06:05 WIB, tutup otomatis 20:00 WIB.','POLA GANDA':'Puncak kembar = jual, lembah kembar = beli.',
   'P1':'Beli saat harga tutup di atas high kemarin.','SMT':'Emas buat puncak/lembah baru, perak tidak ikut.','T1':'Beli saat tutup di atas tertinggi 55 hari.'};
-const URUT=['B1','POLA GANDA','P1','SMT','T1'];
+const URUT=['B1','POLA GANDA','P1','SMT','T1'];          // semua yang pernah live (riwayat)
+const AKTIF=['B1','POLA GANDA','P1','T1'];               // SMT gugur 16 Des 2026 (uji 2015-2026)
 const nama=k=>NAMA[k]||k;
 const CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Object.keys(CP);
 const MX={'LOW':'Hanya risiko 1%','MEDIUM':'Risiko 1% dan 0,75%','HIGH':'Risiko 1% sampai 0,5%','VERY HIGH':'Semua sinyal (risiko 1% sampai 0,25%)'};
@@ -321,7 +322,7 @@ async function getStrat(){STRAT=await api('/api/strategies');return STRAT;}
 async function viewStrategi(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
   const r=route();if(r[1]==='lab')return viewLab();if(r[1])return viewStratDetail(decodeURIComponent(r[1]));
   const d=await getStrat(),kd=(d.sen||{}).kind||{},legacy=Object.fromEntries((d.items||[]).map(s=>[s.kind,s.result]));
-  const cards=URUT.map(k=>{const v=kd[k],old=legacy[k];return `<a href="#strategi/${encodeURIComponent(k)}" class="card stack" style="gap:4px;padding:12px 14px">
+  const cards=AKTIF.map(k=>{const v=kd[k],old=legacy[k];return `<a href="#strategi/${encodeURIComponent(k)}" class="card stack" style="gap:4px;padding:12px 14px">
     <div class="row"><span style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">${esc(nama(k))}</b><span class="lbl" style="font-weight:700">${KODE[k]}</span></span><span class="pill p-up">Aktif</span></div>
     <span style="font-size:13px;color:var(--ink2)">${esc(SINGKAT[k])}</span>
     <span class="lbl">Uji 2 tahun: <b style="color:var(--ink)">${nm((v||old||{}).n,0)} trade</b>${v?` · <b class="${cl(v.total)}">${sen(v.total)}</b>`:''}</span></a>`}).join('');
@@ -330,7 +331,7 @@ async function viewStrategi(){const x=curInst();if(x.status!=='LIVE')return stag
     <textarea id="ide" rows="3" placeholder="Contoh: beli kalau harga mantul dari low sesi Asia dan candle 15 menit tutup di atasnya"></textarea>
     <button class="btn" onclick="kirimIde(this)">Ajukan strategi</button><span id="ideres" class="note"></span></div>`;
   AFTER.push(drawArsip);
-  return `<div class="stack"><div class="row" style="align-items:flex-end;flex-wrap:wrap"><div><h1>Strategi</h1><div class="lbl">5 strategi aktif · semua lolos uji 2 tahun</div></div><a href="#strategi/lab" class="btn ghost">Lab backtest ${ic('right',16)}</a></div>
+  return `<div class="stack"><div class="row" style="align-items:flex-end;flex-wrap:wrap"><div><h1>Strategi</h1><div class="lbl">${AKTIF.length} strategi aktif · semua untung di uji 2024–2026</div></div><a href="#strategi/lab" class="btn ghost">Lab backtest ${ic('right',16)}</a></div>
    <div class="cols"><div class="stack" style="gap:10px">${cards}</div><div class="stack">${ide}${KELAS_INFO}</div></div>
    <div class="stack" style="gap:8px;margin-top:8px"><span class="h">Arsip uji: semua strategi yang pernah diuji</span><span class="note">Termasuk yang gugur, supaya ide serupa tidak perlu dicoba pakai uang sungguhan. Angka tetap seperti hasil uji di tanggalnya, dalam dolar per trade bila risikonya $20.</span><div id="arsip"></div></div></div>`;}
 async function kirimIde(b){const t=$('#ide').value.trim();if(!t){$('#ideres').textContent='Tulis idenya dulu.';return;}b.disabled=true;const d=await post('/api/ide',{text:t});
@@ -384,7 +385,7 @@ async function viewLab(){const list=await api('/api/backtests');AFTER.push(()=>{
     <button class="btn" onclick="refreshBt(this)">Perbarui sampai hari ini</button>`:'<span class="note">Belum ada. Jalankan dengan pilihan di bawah.</span>'}
     <span class="note">"Perbarui" menjalankan ulang pilihan yang sedang dibuka sampai data terbaru, lalu menyimpannya sebagai hasil baru (20–60 detik).</span></div>
    <details class="card"${list.length?'':' open'}><summary class="row"><span class="h">Jalankan dengan pilihan baru</span>${ic('chev',16)}</summary>
-    <div style="margin-top:8px">${URUT.map(k=>`<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input type="checkbox" class="bk" value="${k}" checked style="width:auto"> ${esc(nama(k))}</label>`).join('')}</div>
+    <div style="margin-top:8px">${AKTIF.map(k=>`<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input type="checkbox" class="bk" value="${k}" checked style="width:auto"> ${esc(nama(k))}</label>`).join('')}</div>
     <label class="f">Mulai</label><input type="date" id="bs" value="2024-07-10"><label class="f">Sampai (kosong = hari ini)</label><input type="date" id="be">
     <label class="f">Sinyal yang diikutkan</label><select id="bc">${CLS.map(c=>`<option value="${c}" ${c==='VERY HIGH'?'selected':''}>${MX[c]}</option>`).join('')}</select>
     <button class="btn" style="margin-top:12px;width:100%" onclick="runBt(null,this)">Jalankan dan simpan</button></details></div></div></div>`;}

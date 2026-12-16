@@ -6,6 +6,7 @@ from datetime import datetime
 
 from . import config, db
 from .engine.core import Market, wib_s
+from .strategies import AKTIF_KINDS
 from .worker import load_ctx
 
 
@@ -26,7 +27,7 @@ def stats(trades, key='r20'):
 
 
 def run(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH', baseline=True):
-    kinds = set(kinds or ['POLA GANDA', 'SMT', 'P1', 'B1', 'T1'])
+    kinds = set(kinds or AKTIF_KINDS)
     t0 = _m(start); t1 = _m(end) + 1440 if end else 10 ** 10
     rows = db.candles('XAU', 'M1', t0 - 100 * 1440, t1)
     if len(rows) < 30000:
@@ -129,7 +130,7 @@ def run_and_save(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH'
     out = run(kinds, start, end, max_class)
     if 'error' in out:
         return out
-    params = dict(kinds=sorted(kinds or ['POLA GANDA', 'SMT', 'P1', 'B1', 'T1']), start=start, end=end, max_class=max_class)
+    params = dict(kinds=sorted(kinds or AKTIF_KINDS), start=start, end=end, max_class=max_class)
     a = out['all']
     summary = dict(n=a.get('n'), total=a.get('total'), avg=a.get('avg'), pf=a.get('pf'), dd=a.get('dd'), data_end=out['data_end'])
     trades = out.pop('trades')

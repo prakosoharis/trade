@@ -50,7 +50,10 @@ STRATEGIES = [
          kapan='Bagus bila searah arah besar dan Fed tidak keras: +$5,5 per trade (127 trade).',
          catatan='Butuh harga perak dari MT5; backtest SMT baru mencakup periode sejak EA mengirim data perak.'),
 ]
-BY_KIND = {s['kind']: s for s in STRATEGIES}
+BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
+GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
+AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
+AKTIF_KINDS = [s['kind'] for s in AKTIF]
 
 
 def label(kind):
