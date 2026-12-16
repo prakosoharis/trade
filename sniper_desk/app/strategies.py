@@ -49,6 +49,24 @@ STRATEGIES = [
          sl='1,5 kali gerak normal per jam.', keluar='TP 3 kali jarak SL, atau ditutup paling lama 12 jam.',
          kapan='Bagus bila searah arah besar dan Fed tidak keras: +$5,5 per trade (127 trade).',
          catatan='Butuh harga perak dari MT5; backtest SMT baru mencakup periode sejak EA mengirim data perak.'),
+    dict(kind='ASIA', name='Tembus rentang Asia', tag='Asia range breakout 08–11 WIB',
+         istilah='Opening range breakout sesi Asia: high/low tiga jam pertama sesi Asia (saat bursa emas Shanghai buka dan lelang harga patokan) '
+                 'dipakai sebagai kotak; tembusan pertama diikuti, sisi seberang kotak = SL. Sumber: video @tradebydata.id (Des 2026).',
+         gaya='Intraday', chart='M1 (kotak 08:00–11:00 WIB)', arah='Beli atau jual',
+         bayangkan='Tiga jam pertama pasar Shanghai menentukan pagar. Begitu harga melompati salah satu pagar, biasanya larinya berlanjut sampai malam.',
+         masuk='Tandai high dan low 08:00–11:00 WIB. Harga menembus high: beli; menembus low: jual. Hanya tembusan pertama.',
+         sl='Di sisi seberang kotak (jual: di atas high; beli: di bawah low).', keluar='Tanpa TP, ditutup pukul 24:00 WIB.',
+         kapan='12 tahun (2015–2026): untung 11 dari 12 tahun, +286,8 kali risiko; selalu-beli jam 11 malah rugi.',
+         catatan='Menang kurang dari separuh trade (±38%); kalah beruntun panjang itu normal. Risiko = lebar kotak (±$20 di 2026).'),
+    dict(kind='PAGI7', name='Tembus pagi 07:00', tag='Volatility breakout 0,4× ATR20 (Kaufman)',
+         istilah='Volatility breakout ala Perry Kaufman (Stocks & Commodities, Feb 2018): buy stop dan sell stop berjarak 0,4× ATR 20 hari dari harga 07:00 WIB; '
+                 'yang kena duluan diikuti, order seberang = SL. Sumber: video @tradebydata.id (Des 2026).',
+         gaya='Intraday', chart='M1 + ATR harian 20', arah='Beli atau jual',
+         bayangkan='Pagi hari dipasang dua pintu, satu di atas dan satu di bawah harga. Pintu yang didobrak duluan menunjukkan arah hari itu.',
+         masuk='Catat harga 07:00 WIB. Garis atas = harga + 0,4× gerak harian 20 hari, garis bawah = harga − jarak yang sama. Tembus atas: beli; tembus bawah: jual.',
+         sl='Di garis seberang (jarak SL = 2× 0,4 gerak harian).', keluar='Tanpa TP, ditutup pukul 04:55 WIB besok.',
+         kapan='12 tahun: untung 9 dari 12 tahun, +56,1 kali risiko. Hasil terkumpul saat emas liar (2020, 2024–2026); saat emas tenang mendekati impas.',
+         catatan='Risiko per trade besar (±$45 di 2026 per 0,01 lot). Searah dengan rentang Asia di sekitar 2 dari 3 hari.'),
 ]
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan

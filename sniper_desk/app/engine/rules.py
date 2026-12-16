@@ -1,4 +1,5 @@
-# Lima aturan sinyal (sama dengan mesin_uji/scripts/s_entries.py, p5.py, a4_smt.py) + kelas risiko + isi kartu.
+# Aturan sinyal (sama dengan mesin_uji/scripts/s_entries.py, p5.py, a4_smt.py, asia_range.py, kaufman7.py) + kelas risiko + isi kartu.
+import bisect
 import math
 from datetime import timedelta
 
@@ -17,10 +18,14 @@ PROOF = {
     ('B1', 'aktif'): '410 trade, +$3,2 per $20 risiko, untung/rugi 1,6',
     ('B1', 'lain'): 'arah besar turun atau Fed keras: ±$0 per $20 risiko',
     ('T1', 'semua'): '22 tahun, +1,05× risiko per trade (+$21 per $20), ±3 kali setahun',
+    ('ASIA', 'semua'): '12 tahun (2015–2026, mesin bot): +286,8× risiko, untung 11 dari 12 tahun',
+    ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
           'P1': 'SL 0,5× gerak harian, tanpa TP, tutup 24 jam', 'B1': 'SL 0,5× gerak harian, tanpa TP, tutup 08:00 NY (20:00 WIB)',
-          'T1': 'SL 2× gerak harian 20 hari, keluar saat tutup harian di bawah low 20 hari'}
+          'T1': 'SL 2× gerak harian 20 hari, keluar saat tutup harian di bawah low 20 hari',
+          'ASIA': 'SL di sisi seberang rentang 08:00–11:00 WIB, tanpa TP, tutup 24:00 WIB',
+          'PAGI7': 'SL di garis seberang (0,4× gerak harian 20 hari dari harga 07:00 WIB), tanpa TP, tutup 04:55 WIB besok'}
 
 
 def px(v):
@@ -149,11 +154,52 @@ def detect(m, silver=None):
                 S.append(dict(kind='SMT', side=side, e=e, t_signal=H1[k + 2]['t'] + 60, s=1.5 * u, tp=3.0, tend=T[e] + 720,
                               why=f'emas cetak {kata} baru {px(H1[k][f])} ({wib_s(H1[k]["t"])}), perak tidak '
                                   f'({sk:.3f} vs {sp:.3f})'))
+    # ASIA (video @tradebydata.id): high/low 08:00-11:00 WIB; harga menembus high = beli, low = jual (tembusan pertama saja),
+    # SL di sisi seberang, tanpa TP, tutup 24:00 WIB. PAGI7 (ide Perry Kaufman): garis 0,4x ATR 20 hari di atas & bawah harga 07:00 WIB,
+    # tembusan pertama diikuti, garis seberang = SL, tutup 04:55 WIB besok. Masuk di candle M1 sesudah menit tembus (order pasar bot).
+    for k in range(21, len(m.days)):
+        x = m.days[k]
+        if x['z'] - x['a'] < 600:
+            continue
+        d0 = ((T[x['a']] + 420) // 1440) * 1440 - 420                     # tengah malam WIB (menit UTC) hari dagang ini
+        lo_i, hi_i = x['a'], x['z'] + 1
+        def at(t): return bisect.bisect_left(T, t, lo_i, hi_i)
+        i, j = at(d0 + 480), at(d0 + 660)
+        if j - i >= 150 and j < hi_i:                                       # rentang lengkap (data sudah lewat 11:00 WIB)
+            sig = _tembus(m, j, at(d0 + 1440), max(m.H[i:j]), min(m.L[i:j]))
+            if sig:
+                side, e, lvl, opp = sig
+                S.append(dict(kind='ASIA', side=side, e=e, t_signal=T[e - 1] + 1, s=abs(O[e] - opp), tp=None, tend=d0 + 1440,
+                              why=f'rentang 08:00–11:00 WIB {px(min(m.L[i:j]))}–{px(max(m.H[i:j]))}; harga menembus '
+                                  f'{"high" if side > 0 else "low"} {px(lvl)} pukul {wib_s(T[e - 1], "%H:%M")} WIB'))
+        a = m.atr_day(k, 20); q = at(d0 + 420); p = q - 1
+        if a and q < hi_i and p >= lo_i and d0 + 420 - T[p] <= 10:          # harga 07:00 WIB sudah ada
+            P0 = C[p]; dist = 0.4 * a
+            sig = _tembus(m, p + 1, at(d0 + 1440 + 295), P0 + dist, P0 - dist)
+            if sig:
+                side, e, lvl, opp = sig
+                S.append(dict(kind='PAGI7', side=side, e=e, t_signal=T[e - 1] + 1, s=abs(O[e] - opp), tp=None, tend=d0 + 1440 + 295,
+                              why=f'harga 07:00 WIB {px(P0)}, garis ±{px(dist)} (0,4× gerak harian 20 hari {px(a)}); harga menembus '
+                                  f'{px(lvl)} pukul {wib_s(T[e - 1], "%H:%M")} WIB'))
     for s in S:
         s['entry'] = s.get('entry_px', O[s['e']])
         s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
         classify(m, s)
     return S
+
+
+def _tembus(m, a, b, up, dn):
+    """Menit pertama di [a, b) yang menembus up (beli) atau dn (jual). Kembalikan (sisi, indeks masuk, garis, garis seberang)."""
+    for x in range(a, min(b, m.N - 1)):
+        hu, hd = m.H[x] >= up, m.L[x] <= dn
+        if hu and hd:
+            return None                                                    # dua sisi di menit yang sama: tidak jelas, lewati
+        if hu or hd:
+            side = 1 if hu else -1; opp = dn if hu else up; e = x + 1
+            if e >= b or (m.O[e] - opp) * side <= 0 or m.T[e] - m.T[x] > 360:
+                return None                                                # harga sudah lewat garis seberang / celah akhir pekan
+            return side, e, up if hu else dn, opp
+    return None
 
 
 def sim_t1(m, k):
@@ -199,7 +245,7 @@ def classify(m, s):
         ok = tu is True and fk is False
         bukti = 0 if ok else 2; proof = PROOF[('B1', 'aktif' if ok else 'lain')]
     else:
-        bukti, proof = 1, PROOF[('T1', 'semua')]
+        bukti, proof = 1, PROOF[(kind, 'semua')]
     etf_searah = (etf == 'masuk' and side > 0) or (etf == 'keluar' and side < 0)
     etf_lawan = (etf == 'masuk' and side < 0) or (etf == 'keluar' and side > 0)
     if searah and etf_searah:
@@ -225,6 +271,8 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
+    elif kind in ('ASIA', 'PAGI7'):
+        s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     s['why_full'] = (f'{s["why"]}. Arah besar {s["context"]["arah_besar"] or "?"}, Fed {"keras" if fk else "tidak keras" if fk is False else "?"}, '

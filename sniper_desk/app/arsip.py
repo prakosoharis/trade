@@ -8,6 +8,16 @@ GLD = 'GLD harian 2004–2026 (22 tahun)'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Tembus rentang Asia · Asia range breakout 08–11 WIB', kategori='Waktu / sesi', status='dipakai', tanggal='16 Des 2026', kind='ASIA',
+         apa='High/low 08:00–11:00 WIB; tembusan pertama diikuti, SL di sisi seberang, tanpa TP, tutup 24:00 WIB.',
+         hasil='12 tahun (mesin bot, masuk 1 menit sesudah tembus): +286,8R, untung 11 dari 12 tahun (rugi 2019). Selalu-beli jam 11: −137R.',
+         alasan='Untung di emas datar, turun, dan naik; bukan sekadar efek emas naik. Diambil Haris 16 Des 2026 (dari video @tradebydata.id).',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
+    dict(name='Tembus pagi 07:00 · Volatility breakout 0,4× ATR20', kategori='Waktu / sesi', status='dipakai', tanggal='16 Des 2026', kind='PAGI7',
+         apa='Garis ±0,4× ATR 20 hari dari harga 07:00 WIB; tembusan pertama diikuti, garis seberang = SL, tutup 04:55 WIB besok.',
+         hasil='12 tahun (mesin bot): +56,1R, untung 9 dari 12 tahun; 2015–2019 dan 2021–2023 mendekati impas, untung dari 2020 dan 2024–2026.',
+         alasan='Tidak pernah rugi besar setahun (terburuk −10,2R di 2015). Diambil Haris 16 Des 2026 (ide Perry Kaufman, video @tradebydata.id).',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
     dict(name='Pola ganda · Double top / double bottom', kategori='Teknikal', status='dipakai', tanggal='26 Nov 2026', kind='POLA GANDA',
          apa='Dua puncak (atau lembah) H1 setinggi hampir sama, masuk saat candle close menembus neckline.',
          hasil='Searah tren 13 minggu: sekitar +$5 per trade di 2024–25 dan 2026.',
