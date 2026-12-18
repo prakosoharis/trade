@@ -20,6 +20,7 @@ PROOF = {
     ('T1', 'semua'): '22 tahun, +1,05× risiko per trade (+$21 per $20), ±3 kali setahun',
     ('ASIA', 'semua'): '12 tahun (2015–2026, mesin bot): +286,8× risiko, untung 11 dari 12 tahun',
     ('H4', 'semua'): '12 tahun (2015–2026, mesin bot): +189,7× risiko, untung 9 dari 12 tahun',
+    ('NAKED', 'semua'): '12 tahun (2015–2026, mesin bot): +175,6× risiko, untung 9 dari 12 tahun; sisi jual paling kuat',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
@@ -27,7 +28,8 @@ TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'S
           'T1': 'SL 2× gerak harian 20 hari, keluar saat tutup harian di bawah low 20 hari',
           'ASIA': 'SL di sisi seberang rentang 08:00–11:00 WIB, tanpa TP, tutup 24:00 WIB',
           'PAGI7': 'SL di garis seberang (0,4× gerak harian 20 hari dari harga 07:00 WIB), tanpa TP, tutup 04:55 WIB besok',
-          'H4': 'SL di garis seberang (high/low candle 4 jam ±1 pip), tanpa TP, tutup 04:55 WIB besok'}
+          'H4': 'SL di garis seberang (high/low candle 4 jam ±1 pip), tanpa TP, tutup 04:55 WIB besok',
+          'NAKED': 'SL di ujung candle 1 jam terendah/tertinggi hari itu, tanpa TP, tutup 04:55 WIB besok'}
 
 
 def px(v):
@@ -203,6 +205,32 @@ def detect(m, silver=None):
                               why=f'candle 4 jam {wib_s(T[ci], "%H:%M")}–{wib_s(T[cj - 1] + 1, "%H:%M")} WIB {px(dn + 0.1)}–{px(up - 0.1)}; harga menembus '
                                   f'{px(lvl)} pukul {wib_s(T[e - 1], "%H:%M")} WIB'))
             break
+        # NAKED (video @tradebydata.id, Furhan Khan 2005): candle 1 jam WIB terendah hari itu (mulai 06:00); candle pertama yang sama sekali tidak
+        # menyentuhnya = naked bar -> beli saat harga menembus high naked bar, SL di low candle terendah. Candle lebih rendah muncul -> ulang.
+        # Jual kebalikannya (candle tertinggi). Tutup 04:55 WIB besok, paling banyak satu trade per sisi per hari.
+        for side in (1, -1):
+            ext = naked = None
+            for hh in range(6, 29):
+                ci, cj = at(d0 + hh * 60), at(d0 + hh * 60 + 60)
+                if cj <= ci:
+                    continue
+                if naked:
+                    lvl, sl = naked
+                    hit = next((x for x in range(ci, min(cj, end_i, m.N - 1)) if (m.H[x] >= lvl if side > 0 else m.L[x] <= lvl)), None)
+                    if hit is not None:
+                        e = hit + 1
+                        if e < end_i and m.T[e] - m.T[hit] <= 360 and (O[e] - sl) * side > 0:
+                            S.append(dict(kind='NAKED', side=side, e=e, t_signal=T[hit] + 1, s=abs(O[e] - sl), tp=None, tend=d0 + 1440 + 295,
+                                          why=f'naked bar {wib_s(naked_t, "%H:%M")} WIB tidak menyentuh candle {"terendah" if side > 0 else "tertinggi"} '
+                                              f'{wib_s(ext_t, "%H:%M")} WIB; harga menembus {px(lvl)} pukul {wib_s(T[hit], "%H:%M")} WIB'))
+                        break
+                if cj >= hi_i or cj - ci < 30:
+                    break                                                     # candle belum selesai (live) atau data bolong
+                hi, lo = max(m.H[ci:cj]), min(m.L[ci:cj])
+                if ext is None or (side > 0 and lo < ext[1]) or (side < 0 and hi > ext[0]):
+                    ext, ext_t, naked = (hi, lo), T[ci], None
+                elif naked is None and ((side > 0 and lo > ext[0]) or (side < 0 and hi < ext[1])):
+                    naked, naked_t = ((hi, ext[1]) if side > 0 else (lo, ext[0])), T[ci]
     for s in S:
         s['entry'] = s.get('entry_px', O[s['e']])
         s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
@@ -293,7 +321,7 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7', 'H4'):
+    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED'):
         s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'

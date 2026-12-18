@@ -76,11 +76,21 @@ STRATEGIES = [
          sl='Di garis seberang candle itu.', keluar='Tanpa TP, ditutup pukul 04:55 WIB besok. Satu trade per hari.',
          kapan='12 tahun (mesin bot): untung 9 dari 12 tahun, +189,7 kali risiko; beli dan jual sama-sama untung; selalu-beli jam 10 malah rugi.',
          catatan='Searah dengan Tembus rentang Asia di sekitar 85% hari. Kalah beruntun bisa sampai 21 kali.'),
+    dict(kind='NAKED', name='Naked bar 1 jam', tag='Naked bar breakout H1 (Furhan Khan 2005)',
+         istilah='Naked bar: candle yang sama sekali tidak menyentuh candle ekstrem (terendah/tertinggi) hari itu. Tembus high naked bar = beli, '
+                 'SL di low candle terendah; kebalikannya untuk jual. Sumber: Furhan Khan, Market Technician (STA London) 2005; video @tradebydata.id (Des 2026).',
+         gaya='Intraday', chart='H1 WIB (mulai 06:00)', arah='Beli atau jual',
+         bayangkan='Harga yang sudah "melayang" lepas dari lantai terendahnya: begitu atap candle yang melayang itu ditembus, dorongannya biasanya berlanjut.',
+         masuk='Beli: tandai candle 1 jam terendah hari itu; candle pertama yang tidak menyentuhnya sama sekali = naked bar; beli saat harga menembus high-nya. '
+               'Muncul candle yang lebih rendah = mulai lagi. Jual kebalikannya.',
+         sl='Beli: di low candle terendah. Jual: di high candle tertinggi.', keluar='Tanpa TP, ditutup pukul 04:55 WIB besok. Paling banyak satu beli dan satu jual per hari.',
+         kapan='12 tahun (mesin bot): untung 9 dari 12 tahun, +175,6 kali risiko; jual untung 10 dari 12 tahun, beli 7 dari 12.',
+         catatan='Searah dengan strategi tembus lain (rentang Asia, pagi 07:00, candle 4 jam) di sekitar 3 dari 4 hari.'),
 ]
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
-MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
+MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED 21 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
 
 

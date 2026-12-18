@@ -8,7 +8,7 @@ STAGES = ['Data harga 2 tahun', 'Backtest strategi', 'Lolos uji (untung 2024–2
 
 INSTRUMENTS = [
     dict(id='XAU', cat='Komoditas', name='Emas', code='XAUUSD', status='LIVE', stage=4, symbol='GOLDi',
-         note='7 strategi aktif (diuji 2015–2026); order otomatis 0,01 lot di akun cent E-Global.'),
+         note='8 strategi aktif (diuji 2015–2026); order otomatis 0,01 lot di akun cent E-Global.'),
     dict(id='BTC', cat='Kripto', name='Bitcoin', code='BTCUSD', status='RISET', stage=0,
          note='Calon strategi: P1 · PDH breakout, T1 · Turtle breakout 55/20, Pola ganda. B1 dan SMT tidak cocok (khas emas).',
          next='Haris: ekspor data BTC M1 sejak 2024.01.01 dari MT5 (Ctrl+U → Bars → Export Bars), taruh di Documents/trade/data_btc/.'),

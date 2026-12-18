@@ -8,6 +8,11 @@ GLD = 'GLD harian 2004–2026 (22 tahun)'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Naked bar 1 jam · Naked bar breakout H1 (Furhan Khan 2005)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='NAKED',
+         apa='Candle 1 jam yang tidak menyentuh candle terendah (tertinggi) hari itu; tembus high (low)-nya = beli (jual), SL di candle ekstrem, tutup 04:55 WIB.',
+         hasil='12 tahun (mesin bot): +175,6R, untung 9 dari 12 tahun; biaya ×2 tetap +43R; jual +135R (10/12 tahun), beli +47R (7/12).',
+         alasan='Tahan biaya dan jeda masuk 1 menit. Diambil Haris 19 Des 2026 (video @tradebydata.id).',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
     dict(name='Tembus candle 4 jam · H4 breakout (forum MQL5 2015)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='H4',
          apa='Garis high +1 pip / low −1 pip candle 4 jam WIB (mulai candle 06–10), dipindah tiap candle baru; tembusan pertama diikuti, garis seberang = SL, tutup 04:55 WIB.',
          hasil='12 tahun (mesin bot): +189,7R, untung 9 dari 12 tahun; biaya ×2 tetap +44R; beli +77R, jual +101R; selalu-beli 10:00 −155R.',
