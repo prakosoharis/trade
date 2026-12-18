@@ -96,11 +96,20 @@ STRATEGIES = [
          keluar='Tanpa TP, ditutup 21:30 WIB besoknya. Posisi Jumat ditutup sebelum pasar libur akhir pekan.',
          kapan='12 tahun (mesin bot): untung 9 dari 12 tahun, +2.049 sen per 0,01 lot. Per trade ±1,6× lebih baik dari selalu beli jam 02:00.',
          catatan='Posisi terbuka di jam yang sama dengan Beli pagi; keduanya sama-sama beli.'),
+    dict(kind='EMA4', name='Tren EMA 4 jam', tag='EMA 100 + breakout 15 candle (MQL5 2026)',
+         istilah='Trend-following breakout: arah dari EMA 100 candle 4 jam, masuk saat harga menembus high/low 15 candle terakhir; SL 3× ATR, TP 4× ATR. '
+                 'Sumber: artikel Nasarudin Redoy (MQL5, Okt 2026) khusus XAUUSD; video @tradebydata.id (Des 2026) memakai 30 menit, versi itu gugur di uji kita.',
+         gaya='Swing (hari)', chart='H4 + EMA 100 + ATR 14', arah='Beli atau jual',
+         bayangkan='Ikut arus besar: kalau harga di atas rata-rata 100 candle, tunggu harga memecahkan puncak 2,5 hari terakhir lalu ikut naik.',
+         masuk='Tiap candle 4 jam selesai: tutup di atas EMA 100 = beli saat harga menembus high 15 candle terakhir; di bawah = jual saat menembus low 15 candle. Order berlaku 1 candle.',
+         sl='3× gerak rata-rata candle 4 jam (ATR 14).', keluar='TP 4× ATR. Tanpa batas waktu: posisi ditahan lewat akhir pekan sampai kena SL atau TP. Satu posisi saja.',
+         kapan='12 tahun (mesin bot): untung 8 dari 12 tahun, +44,6 kali risiko, untung di era tenang maupun liar.',
+         catatan='Risiko per trade besar: SL ±$113 di 2026 (pernah $623) per 0,01 lot. Posisi bisa kena celah harga Senin pagi.'),
 ]
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
-MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED & TAPS 21 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
+MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100, 'EMA4': 29963100}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/EMA4 21 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
 
 

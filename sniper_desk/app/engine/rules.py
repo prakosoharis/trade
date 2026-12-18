@@ -22,6 +22,7 @@ PROOF = {
     ('H4', 'semua'): '12 tahun (2015–2026, mesin bot): +189,7× risiko, untung 9 dari 12 tahun',
     ('NAKED', 'semua'): '12 tahun (2015–2026, mesin bot): +175,6× risiko, untung 9 dari 12 tahun; sisi jual paling kuat',
     ('TAPS', 'semua'): '12 tahun (2015–2026, mesin bot): +2.049 sen per 0,01 lot, untung 9 dari 12 tahun',
+    ('EMA4', 'semua'): '12 tahun (2015–2026, mesin bot): +44,6× risiko, untung 8 dari 12 tahun; SL besar (±$113 di 2026)',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
@@ -31,7 +32,8 @@ TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'S
           'PAGI7': 'SL di garis seberang (0,4× gerak harian 20 hari dari harga 07:00 WIB), tanpa TP, tutup 04:55 WIB besok',
           'H4': 'SL di garis seberang (high/low candle 4 jam ±1 pip), tanpa TP, tutup 04:55 WIB besok',
           'NAKED': 'SL di ujung candle 1 jam terendah/tertinggi hari itu, tanpa TP, tutup 04:55 WIB besok',
-          'TAPS': 'SL darurat 1,5× gerak harian 20 hari, tanpa TP, tutup 21:30 WIB (posisi Jumat ditutup sebelum pasar libur)'}
+          'TAPS': 'SL darurat 1,5× gerak harian 20 hari, tanpa TP, tutup 21:30 WIB (posisi Jumat ditutup sebelum pasar libur)',
+          'EMA4': 'SL 3× gerak 4 jam (ATR 14), TP 4× gerak 4 jam, tanpa batas waktu (ditahan lewat akhir pekan)'}
 
 
 def px(v):
@@ -241,6 +243,29 @@ def detect(m, silver=None):
             nd = 3 if (EP + timedelta((d0 + 420) // 1440)).weekday() == 4 else 1     # Jumat -> Senin (bot menutup sebelum akhir pekan)
             S.append(dict(kind='TAPS', side=1, e=q1, t_signal=T[q1 - 1] + 1, s=1.5 * a20, tp=None, tend=d0 + 1440 * nd + 1290,
                           why=f'harga 02:00 WIB {px(C[q1 - 1])} di atas harga 21:30 WIB {px(C[q0 - 1])}: arah naik malam ini cenderung berlanjut'))
+    # EMA4 (artikel Nasarudin Redoy, MQL5 Okt 2026; video @tradebydata.id): tiap candle 4 jam selesai, tutup di atas EMA 100 = buy stop di high
+    # 15 candle terakhir, di bawah = sell stop di low 15 candle; order berlaku satu candle. SL 3x ATR 14, TP 4x ATR, tanpa batas waktu, satu posisi saja.
+    B4 = m.bars(240); n4 = len(B4); ema = []
+    for q in range(n4):
+        ema.append(B4[q]['c'] if not q else ema[-1] + (B4[q]['c'] - ema[-1]) * 2 / 101)
+    busy = -1
+    for q in range(120, n4 - 1):
+        nb = B4[q + 1]
+        if nb['a'] <= busy or not B4[q]['atr']:
+            continue
+        side = 1 if B4[q]['c'] > ema[q] else -1
+        lvl = max(B4[j]['h'] for j in range(q - 14, q + 1)) if side > 0 else min(B4[j]['l'] for j in range(q - 14, q + 1))
+        hit = next((x for x in range(nb['a'], min(nb['z'] + 1, m.N - 1)) if (m.H[x] >= lvl if side > 0 else m.L[x] <= lvl)), None)
+        if hit is None:
+            continue
+        e = hit + 1; s_ = 3 * B4[q]['atr']
+        S.append(dict(kind='EMA4', side=side, e=e, t_signal=T[hit] + 1, s=s_, tp=4 / 3, tend=None,
+                      why=f'candle 4 jam {wib_s(B4[q]["t"], "%d %b %H:%M")} WIB tutup {px(B4[q]["c"])} {"di atas" if side > 0 else "di bawah"} EMA 100 {px(ema[q])}; '
+                          f'harga menembus {"high" if side > 0 else "low"} 15 candle {px(lvl)} pukul {wib_s(T[hit], "%H:%M")} WIB'))
+        r = sim_hold(m, e, side, O[e], s_, 4 / 3)
+        if r['status'] == 'aktif':
+            break
+        busy = r['exit_i']
     for s in S:
         s['entry'] = s.get('entry_px', O[s['e']])
         s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
@@ -262,6 +287,18 @@ def _tembus(m, a, b, up, dn):
     return None
 
 
+def sim_hold(m, e, side, E, s, tp_mult):
+    """Tiket tanpa batas waktu dan tidak ditutup sebelum akhir pekan (EMA4): keluar hanya di SL atau TP. Celah melompati SL = keluar di harga buka."""
+    c = m.K[e] / s; slp = E - side * s; tpp = E + side * tp_mult * s
+    for i in range(e, m.N):
+        if (side > 0 and m.L[i] <= slp) or (side < 0 and m.H[i] >= slp):
+            pxx = slp if (m.O[i] - slp) * side >= 0 or i == e else m.O[i]
+            return dict(status='SL', r=(pxx - E) * side / s - c, exit_t=m.T[i], exit_px=pxx, exit_i=i)
+        if i > e and ((side > 0 and m.H[i] >= tpp) or (side < 0 and m.L[i] <= tpp)):
+            return dict(status='TP', r=tp_mult - c, exit_t=m.T[i], exit_px=tpp, exit_i=i)
+    return dict(status='aktif', r=(m.C[-1] - E) * side / s - c, exit_t=None, exit_px=None, exit_i=m.N)
+
+
 def sim_t1(m, k):
     x = m.days[k]; ent = x['c']; risk = 2 * m.atr_day(k + 1, 20); sl = ent - risk; q = k + 1
     while q < len(m.days):
@@ -279,6 +316,8 @@ def track(m, s, now=None):
     """Status sinyal pada data m (sinyal dari detect)."""
     if s['kind'] == 'T1':
         return sim_t1(m, s['day_k'])
+    if s['kind'] == 'EMA4':
+        return sim_hold(m, s['e'], s['side'], s['entry'], s['s'], s['tp'])
     return m.sim(s['e'], s['side'], s['entry'], s['s'], s['tend'], s['tp'], now=now)
 
 
@@ -331,7 +370,7 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS'):
+    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4'):
         s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'

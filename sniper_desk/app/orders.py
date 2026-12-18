@@ -9,7 +9,7 @@ from .engine.core import NY, wib_s
 from .engine.rules import px
 from .strategies import label
 
-LATE = {'POLA GANDA': 120, 'SMT': 120, 'P1': 30, 'B1': 30, 'T1': 180, 'ASIA': 30, 'PAGI7': 30, 'H4': 30, 'NAKED': 30, 'TAPS': 30}   # menit sesudah waktu masuk sinyal
+LATE = {'POLA GANDA': 120, 'SMT': 120, 'P1': 30, 'B1': 30, 'T1': 180, 'ASIA': 30, 'PAGI7': 30, 'H4': 30, 'NAKED': 30, 'TAPS': 30, 'EMA4': 30}   # menit sesudah waktu masuk sinyal
 STATE = {'baru': 'menunggu EA', 'buka': 'terbuka', 'tutup': 'selesai', 'lewat': 'dilewati', 'gagal': 'gagal'}
 
 
@@ -78,10 +78,12 @@ def create(s, sid, now, m=None):
     if config.MODE != 'mt5' or not enabled() or now - s['t_entry'] > LATE[s['kind']]:
         return
     max_px = s['entry'] + s['side'] * s['s'] / 3 if s['kind'] in ('POLA GANDA', 'SMT') else 0
-    close_at = None if s['kind'] == 'T1' else min(s['tend'] * 60, friday_close(s['t_entry']))
+    close_at = None if s['kind'] in ('T1', 'EMA4') else min(s['tend'] * 60, friday_close(s['t_entry']))   # T1/EMA4 ditahan lewat akhir pekan
     if close_at is not None and close_at < time.time() + 600:
         return
     c = db.conn()
+    if s['kind'] == 'EMA4' and c.execute("SELECT 1 FROM orders WHERE kind='EMA4' AND state IN ('baru','buka')").fetchone():
+        return                                    # EMA4: satu posisi saja, walau rantai sinyal di jendela data live sedikit bergeser
     try:
         foto = json.dumps(snapshot(s, m, now))
     except Exception:                             # foto tidak boleh menggagalkan order
@@ -157,7 +159,7 @@ def report(body):
         s = round(sen(float(body.get('profit') or 0), spec), 1)
         why = body.get('reason') or ''
         if why == 'EA':                           # EA menutup: lewat Telegram, waktu habis, atau aturan keluar T1
-            why = 'ditutup lewat Telegram' if o['close_req'] == 2 else 'aturan keluar' if o['kind'] == 'T1' else 'waktu habis'
+            why = 'ditutup lewat Telegram' if o['close_req'] == 2 else 'aturan keluar' if o['kind'] in ('T1', 'EMA4') else 'waktu habis'
         c.execute("UPDATE orders SET state='tutup', close_px=?, close_t=?, profit=?, profit_sen=?, reason=?, updated=? WHERE id=?",
                   (body.get('price'), body.get('time') or now, body.get('profit'), s, why, now, o['id']))
         try:

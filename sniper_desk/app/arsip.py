@@ -8,6 +8,11 @@ GLD = 'GLD harian 2004–2026 (22 tahun)'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Tren EMA 4 jam · EMA 100 + breakout 15 candle (MQL5 2026)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='EMA4',
+         apa='Candle 4 jam di atas (bawah) EMA 100 -> buy (sell) stop di high (low) 15 candle; SL 3× ATR 14, TP 4× ATR, satu posisi, ditahan lewat akhir pekan.',
+         hasil='12 tahun (mesin bot): +44,6R, untung 8 dari 12 tahun. Versi video candle 30 menit gugur (cara bot −64R).',
+         alasan='Versi 4 jam tahan biaya ×2 dan untung di 2015–2023 maupun 2024–2026. Diambil Haris 19 Des 2026.',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
     dict(name='Lanjut naik 02:00 · Aturan Frank Taps (MQL5 2008)', kategori='Waktu / sesi', status='dipakai', tanggal='19 Des 2026', kind='TAPS',
          apa='Harga 02:00 WIB di atas harga 21:30 WIB = beli, tutup 21:30 WIB besok; SL darurat 1,5× ATR 20 hari; posisi Jumat ditutup sebelum akhir pekan.',
          hasil='12 tahun (mesin bot): +2.049 sen, untung 9 dari 12 tahun. Tanpa SL (video): +2.445 sen tapi turun terdalam 561 sen; dengan SL darurat 380 sen.',
