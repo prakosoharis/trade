@@ -23,6 +23,7 @@ PROOF = {
     ('NAKED', 'semua'): '12 tahun (2015–2026, mesin bot): +175,6× risiko, untung 9 dari 12 tahun; sisi jual paling kuat',
     ('TAPS', 'semua'): '12 tahun (2015–2026, mesin bot): +2.049 sen per 0,01 lot, untung 9 dari 12 tahun',
     ('EMA4', 'semua'): '12 tahun (2015–2026, mesin bot): +44,6× risiko, untung 8 dari 12 tahun; SL besar (±$113 di 2026)',
+    ('MA', 'semua'): '12 tahun (2015–2026, mesin bot): +3.972 sen per 0,01 lot, untung 8 dari 12 tahun; 2015–2023 ±impas, untung dari era emas liar',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
@@ -33,7 +34,8 @@ TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'S
           'H4': 'SL di garis seberang (high/low candle 4 jam ±1 pip), tanpa TP, tutup 04:55 WIB besok',
           'NAKED': 'SL di ujung candle 1 jam terendah/tertinggi hari itu, tanpa TP, tutup 04:55 WIB besok',
           'TAPS': 'SL darurat 1,5× gerak harian 20 hari, tanpa TP, tutup 21:30 WIB (posisi Jumat ditutup sebelum pasar libur)',
-          'EMA4': 'SL 3× gerak 4 jam (ATR 14), TP 4× gerak 4 jam, tanpa batas waktu (ditahan lewat akhir pekan)'}
+          'EMA4': 'SL 3× gerak 4 jam (ATR 14), TP 4× gerak 4 jam, tanpa batas waktu (ditahan lewat akhir pekan)',
+          'MA': 'SL darurat 2× gerak harian 20 hari, tanpa TP, ditutup saat MA 20 memotong balik MA 60 (ditahan lewat akhir pekan)'}
 
 
 def px(v):
@@ -266,6 +268,17 @@ def detect(m, silver=None):
         if r['status'] == 'aktif':
             break
         busy = r['exit_i']
+    # MA (riset Antonio Obando Urquieta, Bank Sentral Bolivia 2010; video @tradebydata.id memakai 15 menit): MA 20 di atas MA 60 (simple, candle 15 menit)
+    # = beli, di bawah = jual; tiap persilangan posisi lama ditutup dan arah baru dibuka. SL darurat 2x ATR harian 20 hari (dipilih di 2015-2023).
+    want = ma_want(m); M15 = m.M15; dk = {x['dn']: q for q, x in enumerate(m.days)}
+    for q in range(61, len(M15) - 1):
+        if want[q] is None or want[q - 1] is None or want[q] == want[q - 1]:
+            continue
+        e = M15[q + 1]['a']; kd = dk.get(m.DAYN[e]); a20 = m.atr_day(kd, 20) if kd else None
+        if not a20:
+            continue
+        S.append(dict(kind='MA', side=want[q], e=e, t_signal=T[e], s=2 * a20, tp=None, tend=None, kq=q,
+                      why=f'candle 15 menit {wib_s(M15[q]["t"], "%H:%M")} WIB: MA 20 pindah ke {"atas" if want[q] > 0 else "bawah"} MA 60'))
     for s in S:
         s['entry'] = s.get('entry_px', O[s['e']])
         s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
@@ -285,6 +298,35 @@ def _tembus(m, a, b, up, dn):
                 return None                                                # harga sudah lewat garis seberang / celah akhir pekan
             return side, e, up if hu else dn, opp
     return None
+
+
+def ma_want(m):
+    """Arah MA 20 vs MA 60 (simple) di tiap candle 15 menit: 1 = di atas, -1 = di bawah, None = data belum cukup. Disimpan di m."""
+    if getattr(m, '_ma_want', None) is None:
+        cl = [b['c'] for b in m.M15]; w = [None] * len(cl)
+        if len(cl) > 60:
+            s20 = sum(cl[40:60]); s60 = sum(cl[:60])
+            for q in range(60, len(cl)):
+                s20 += cl[q] - cl[q - 20]; s60 += cl[q] - cl[q - 60]
+                w[q] = 1 if s20 / 20 > s60 / 60 else -1
+        m._ma_want = w
+    return m._ma_want
+
+
+def sim_ma(m, s):
+    """Posisi MA: keluar di SL darurat, atau di harga buka candle sesudah MA 20 memotong balik (status 'keluar'). Tanpa batas waktu."""
+    want = ma_want(m); M15 = m.M15; side, E, e = s['side'], s['entry'], s['e']
+    c = m.K[e] / s['s']; slp = E - side * s['s']
+    for q in range(s['kq'] + 1, len(M15)):
+        b = M15[q]
+        for i in range(max(b['a'], e), b['z'] + 1):
+            if (side > 0 and m.L[i] <= slp) or (side < 0 and m.H[i] >= slp):
+                pxx = slp if (m.O[i] - slp) * side >= 0 or i == e else m.O[i]
+                return dict(status='SL', r=(pxx - E) * side / s['s'] - c, exit_t=m.T[i], exit_px=pxx)
+        if q + 1 < len(M15) and want[q] is not None and want[q] != side:
+            x = M15[q + 1]['a']
+            return dict(status='keluar', r=(m.O[x] - E) * side / s['s'] - c, exit_t=m.T[x], exit_px=m.O[x])
+    return dict(status='aktif', r=(m.C[-1] - E) * side / s['s'] - c, exit_t=None, exit_px=None)
 
 
 def sim_hold(m, e, side, E, s, tp_mult):
@@ -318,6 +360,8 @@ def track(m, s, now=None):
         return sim_t1(m, s['day_k'])
     if s['kind'] == 'EMA4':
         return sim_hold(m, s['e'], s['side'], s['entry'], s['s'], s['tp'])
+    if s['kind'] == 'MA':
+        return sim_ma(m, s)
     return m.sim(s['e'], s['side'], s['entry'], s['s'], s['tend'], s['tp'], now=now)
 
 
@@ -370,7 +414,7 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4'):
+    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4', 'MA'):
         s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'

@@ -8,6 +8,11 @@ GLD = 'GLD harian 2004–2026 (22 tahun)'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Persilangan MA 15 menit · MA 20/60 selalu di pasar (Bank Sentral Bolivia 2010)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='MA',
+         apa='MA 20 di atas MA 60 (candle 15 menit) = beli, di bawah = jual; balik arah tiap persilangan; SL darurat 2× ATR harian; ditahan lewat akhir pekan.',
+         hasil='12 tahun (mesin bot): +3.972 sen, untung 8 dari 12 tahun; 2015–2023 ±impas; biaya ×2 hanya 3 dari 12 tahun untung. Versi harian kalah dari beli-dan-tahan (gugur).',
+         alasan='Untung total dan menang dari beli-dan-tahan; bergantung emas bergerak jauh. Diambil Haris 19 Des 2026.',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
     dict(name='Tren EMA 4 jam · EMA 100 + breakout 15 candle (MQL5 2026)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='EMA4',
          apa='Candle 4 jam di atas (bawah) EMA 100 -> buy (sell) stop di high (low) 15 candle; SL 3× ATR 14, TP 4× ATR, satu posisi, ditahan lewat akhir pekan.',
          hasil='12 tahun (mesin bot): +44,6R, untung 8 dari 12 tahun. Versi video candle 30 menit gugur (cara bot −64R).',

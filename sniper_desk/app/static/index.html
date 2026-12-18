@@ -133,12 +133,12 @@ const ICON={
 const ic=(k,s=20,c='currentColor',w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
 // ---------- nama strategi untuk orang awam ----------
-const NAMA={'B1':'Beli pagi','POLA GANDA':'Pola ganda','P1':'Tembus high kemarin','SMT':'Selisih emas–perak','T1':'Tren panjang','ASIA':'Tembus rentang Asia','PAGI7':'Tembus pagi 07:00','H4':'Tembus candle 4 jam','NAKED':'Naked bar 1 jam','TAPS':'Lanjut naik 02:00','EMA4':'Tren EMA 4 jam'};
-const KODE={'B1':'B1','POLA GANDA':'PG','P1':'P1','SMT':'SMT','T1':'T1','ASIA':'RA','PAGI7':'K7','H4':'H4','NAKED':'NB','TAPS':'FT','EMA4':'E4'};
-const SINGKAT={'EMA4':'Searah EMA 100 candle 4 jam, tembus high/low 15 candle; SL 3× ATR, TP 4× ATR.','TAPS':'Harga 02:00 WIB di atas harga 21:30 WIB: beli sampai 21:30 besok.','NAKED':'Candle 1 jam yang lepas dari candle terendah/tertinggi, tembusannya diikuti.','H4':'Tembus high/low candle 4 jam WIB terakhir, tutup 04:55 WIB.','ASIA':'Tembus high/low 08:00–11:00 WIB diikuti, tutup 24:00 WIB.','PAGI7':'Garis ±0,4× gerak harian dari harga 07:00 WIB, tutup 04:55 WIB.','B1':'Beli 06:05 WIB, tutup otomatis 20:00 WIB.','POLA GANDA':'Puncak kembar = jual, lembah kembar = beli.',
+const NAMA={'B1':'Beli pagi','POLA GANDA':'Pola ganda','P1':'Tembus high kemarin','SMT':'Selisih emas–perak','T1':'Tren panjang','ASIA':'Tembus rentang Asia','PAGI7':'Tembus pagi 07:00','H4':'Tembus candle 4 jam','NAKED':'Naked bar 1 jam','TAPS':'Lanjut naik 02:00','EMA4':'Tren EMA 4 jam','MA':'Persilangan MA 15 menit'};
+const KODE={'B1':'B1','POLA GANDA':'PG','P1':'P1','SMT':'SMT','T1':'T1','ASIA':'RA','PAGI7':'K7','H4':'H4','NAKED':'NB','TAPS':'FT','EMA4':'E4','MA':'MA'};
+const SINGKAT={'MA':'MA 20 di atas MA 60 = beli, di bawah = jual; balik arah tiap persilangan.','EMA4':'Searah EMA 100 candle 4 jam, tembus high/low 15 candle; SL 3× ATR, TP 4× ATR.','TAPS':'Harga 02:00 WIB di atas harga 21:30 WIB: beli sampai 21:30 besok.','NAKED':'Candle 1 jam yang lepas dari candle terendah/tertinggi, tembusannya diikuti.','H4':'Tembus high/low candle 4 jam WIB terakhir, tutup 04:55 WIB.','ASIA':'Tembus high/low 08:00–11:00 WIB diikuti, tutup 24:00 WIB.','PAGI7':'Garis ±0,4× gerak harian dari harga 07:00 WIB, tutup 04:55 WIB.','B1':'Beli 06:05 WIB, tutup otomatis 20:00 WIB.','POLA GANDA':'Puncak kembar = jual, lembah kembar = beli.',
   'P1':'Beli saat harga tutup di atas high kemarin.','SMT':'Emas buat puncak/lembah baru, perak tidak ikut.','T1':'Beli saat tutup di atas tertinggi 55 hari.'};
-const URUT=['B1','POLA GANDA','P1','T1','ASIA','PAGI7','H4','NAKED','TAPS','EMA4','SMT'];          // semua yang pernah live (riwayat)
-const AKTIF=['B1','POLA GANDA','P1','T1','ASIA','PAGI7','H4','NAKED','TAPS','EMA4'];               // SMT gugur 16 Des 2026 (uji 2015-2026)
+const URUT=['B1','POLA GANDA','P1','T1','ASIA','PAGI7','H4','NAKED','TAPS','EMA4','MA','SMT'];          // semua yang pernah live (riwayat)
+const AKTIF=['B1','POLA GANDA','P1','T1','ASIA','PAGI7','H4','NAKED','TAPS','EMA4','MA'];               // SMT gugur 16 Des 2026 (uji 2015-2026)
 const nama=k=>NAMA[k]||k;
 const CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Object.keys(CP);
 const MX={'LOW':'Hanya risiko 1%','MEDIUM':'Risiko 1% dan 0,75%','HIGH':'Risiko 1% sampai 0,5%','VERY HIGH':'Semua sinyal (risiko 1% sampai 0,25%)'};

@@ -105,11 +105,21 @@ STRATEGIES = [
          sl='3× gerak rata-rata candle 4 jam (ATR 14).', keluar='TP 4× ATR. Tanpa batas waktu: posisi ditahan lewat akhir pekan sampai kena SL atau TP. Satu posisi saja.',
          kapan='12 tahun (mesin bot): untung 8 dari 12 tahun, +44,6 kali risiko, untung di era tenang maupun liar.',
          catatan='Risiko per trade besar: SL ±$113 di 2026 (pernah $623) per 0,01 lot. Posisi bisa kena celah harga Senin pagi.'),
+    dict(kind='MA', name='Persilangan MA 15 menit', tag='MA 20/60 selalu di pasar (Bank Sentral Bolivia 2010)',
+         istilah='Moving average crossover always-in-market: MA 20 di atas MA 60 (simple) = beli, di bawah = jual, balik arah tiap persilangan. '
+                 'Sumber: riset Antonio Obando Urquieta, Bank Sentral Bolivia 2010 (aslinya chart harian); video @tradebydata.id (Des 2026) memakai 15 menit.',
+         gaya='Intraday–swing', chart='M15 + MA 20 & MA 60', arah='Beli atau jual',
+         bayangkan='Ikut arus pendek terus-menerus: begitu rata-rata 5 jam terakhir menyalip rata-rata 15 jam, ikut naik; begitu berbalik, balik ikut turun.',
+         masuk='Tiap candle 15 menit selesai: MA 20 pindah ke atas MA 60 = tutup jual, buka beli; pindah ke bawah = tutup beli, buka jual.',
+         sl='Aturan asli tanpa SL. Bot memakai SL darurat 2× gerak harian 20 hari (dipilih di 2015–2023; hasil hampir sama dengan tanpa SL).',
+         keluar='Saat MA 20 memotong balik MA 60. Ditahan lewat akhir pekan.',
+         kapan='12 tahun (mesin bot): +3.972 sen per 0,01 lot, untung 8 dari 12 tahun. 2015–2023 sekitar impas; untung datang saat emas bergerak jauh (2024–2026).',
+         catatan='Sekitar 2 trade sehari, menang hanya ±34%. Kalau emas tenang, hasilnya berputar di sekitar impas sambil membayar biaya.'),
 ]
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
-MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100, 'EMA4': 29963100}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/EMA4 21 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
+MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100, 'EMA4': 29963100, 'MA': 29963100}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/EMA4/MA 21 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
 
 
