@@ -24,6 +24,7 @@ PROOF = {
     ('TAPS', 'semua'): '12 tahun (2015–2026, mesin bot): +2.049 sen per 0,01 lot, untung 9 dari 12 tahun',
     ('EMA4', 'semua'): '12 tahun (2015–2026, mesin bot): +44,6× risiko, untung 8 dari 12 tahun; SL besar (±$113 di 2026)',
     ('MA', 'semua'): '12 tahun (2015–2026, mesin bot): +3.972 sen per 0,01 lot, untung 8 dari 12 tahun; 2015–2023 ±impas, untung dari era emas liar',
+    ('GAP', 'semua'): '12 tahun (2015–2026, mesin bot): +1.522 sen per 0,01 lot, untung 8 dari 12 tahun; lawan arah gap rugi besar',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
@@ -35,7 +36,8 @@ TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'S
           'NAKED': 'SL di ujung candle 1 jam terendah/tertinggi hari itu, tanpa TP, tutup 04:55 WIB besok',
           'TAPS': 'SL darurat 1,5× gerak harian 20 hari, tanpa TP, tutup 21:30 WIB (posisi Jumat ditutup sebelum pasar libur)',
           'EMA4': 'SL 3× gerak 4 jam (ATR 14), TP 4× gerak 4 jam, tanpa batas waktu (ditahan lewat akhir pekan)',
-          'MA': 'SL darurat 2× gerak harian 20 hari, tanpa TP, ditutup saat MA 20 memotong balik MA 60 (ditahan lewat akhir pekan)'}
+          'MA': 'SL darurat 2× gerak harian 20 hari, tanpa TP, ditutup saat MA 20 memotong balik MA 60 (ditahan lewat akhir pekan)',
+          'GAP': 'SL 3× gerak rata-rata candle 1 jam, tanpa TP, tutup Selasa 01:00 WIB'}
 
 
 def px(v):
@@ -46,6 +48,7 @@ def detect(m, silver=None):
     """Semua sinyal di data m. silver = daftar candle H1 perak (t, h, l) untuk SMT, boleh kosong."""
     S = []
     T, O, C, H1 = m.T, m.O, m.C, m.H1
+    m._h1t = [b['t'] for b in H1]
     # POLA GANDA (dua sisi; kelas dari searah/melawan arah besar)
     for arr, side in ((m.SH, -1), (m.SL, +1)):
         for n in range(1, len(arr)):
@@ -237,6 +240,16 @@ def detect(m, silver=None):
                     ext, ext_t, naked = (hi, lo), T[ci], None
                 elif naked is None and ((side > 0 and lo > ext[0]) or (side < 0 and hi < ext[1])):
                     naked, naked_t = ((hi, ext[1]) if side > 0 else (lo, ext[0])), T[ci]
+        # GAP (artikel MQL5 Abdullah Uyghur Tuna; video @tradebydata.id): Senin 06:05 WIB ikut arah gap akhir pekan (buka Senin - tutup Jumat),
+        # SL 3x ATR 14 candle 1 jam, tutup Selasa 01:00 WIB.
+        if (EP + timedelta((d0 + 420) // 1440)).weekday() == 0 and x['a'] > 0 and T[x['a']] - T[x['a'] - 1] > 600:
+            gap = O[x['a']] - C[x['a'] - 1]; e = at(d0 + 365)
+            if gap and e < hi_i and T[e] - (d0 + 365) <= 10:
+                h1 = bisect.bisect_right(m._h1t, T[e]) - 2                        # candle 1 jam terakhir yang sudah selesai
+                a1 = m.H1[h1]['atr'] if h1 >= 0 else None
+                if a1:
+                    S.append(dict(kind='GAP', side=1 if gap > 0 else -1, e=e, t_signal=T[e], s=3 * a1, tp=None, tend=d0 + 1440 + 60,
+                                  why=f'gap akhir pekan {"naik" if gap > 0 else "turun"} {px(abs(gap))} (tutup Jumat {px(C[x["a"] - 1])}, buka Senin {px(O[x["a"]])})'))
         # TAPS (aturan Frank Taps, dikutip G. Raschetti MQL5 2008; video @tradebydata.id): harga 02:00 WIB di atas harga 21:30 WIB = beli,
         # tutup 21:30 WIB hari dagang berikutnya. Aturan asli tanpa SL; bot memakai SL darurat 1,5x ATR 20 hari (dipilih di 2015-2023, dicek 2024-2026).
         q0, q1 = at(d0 + 1290), at(d0 + 1560)
@@ -414,7 +427,7 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4', 'MA'):
+    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4', 'MA', 'GAP'):
         s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'

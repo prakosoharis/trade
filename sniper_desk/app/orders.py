@@ -9,7 +9,7 @@ from .engine.core import NY, wib_s
 from .engine.rules import px
 from .strategies import label
 
-LATE = {'POLA GANDA': 120, 'SMT': 120, 'P1': 30, 'B1': 30, 'T1': 180, 'ASIA': 30, 'PAGI7': 30, 'H4': 30, 'NAKED': 30, 'TAPS': 30, 'EMA4': 30, 'MA': 30}   # menit sesudah waktu masuk sinyal
+LATE = {'POLA GANDA': 120, 'SMT': 120, 'P1': 30, 'B1': 30, 'T1': 180, 'ASIA': 30, 'PAGI7': 30, 'H4': 30, 'NAKED': 30, 'TAPS': 30, 'EMA4': 30, 'MA': 30, 'GAP': 30}   # menit sesudah waktu masuk sinyal
 STATE = {'baru': 'menunggu EA', 'buka': 'terbuka', 'tutup': 'selesai', 'lewat': 'dilewati', 'gagal': 'gagal'}
 
 

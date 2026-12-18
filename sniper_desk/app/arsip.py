@@ -8,6 +8,11 @@ GLD = 'GLD harian 2004–2026 (22 tahun)'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Gap Senin · Weekend gap follow (MQL5)', kategori='Waktu / sesi', status='dipakai', tanggal='19 Des 2026', kind='GAP',
+         apa='Senin 06:05 WIB ikut arah gap akhir pekan; SL 3× ATR 14 candle 1 jam; tutup Selasa 01:00 WIB.',
+         hasil='12 tahun (mesin bot): +1.522 sen, untung 8 dari 12 tahun; biaya ×2 tetap untung; selalu-beli Senin −197 sen, lawan arah gap −1.615 sen.',
+         alasan='Arah gap memberi petunjuk sampai Selasa dini hari. Diambil Haris 19 Des 2026 (video @tradebydata.id).',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
     dict(name='Persilangan MA 15 menit · MA 20/60 selalu di pasar (Bank Sentral Bolivia 2010)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='MA',
          apa='MA 20 di atas MA 60 (candle 15 menit) = beli, di bawah = jual; balik arah tiap persilangan; SL darurat 2× ATR harian; ditahan lewat akhir pekan.',
          hasil='12 tahun (mesin bot): +3.972 sen, untung 8 dari 12 tahun; 2015–2023 ±impas; biaya ×2 hanya 3 dari 12 tahun untung. Versi harian kalah dari beli-dan-tahan (gugur).',
