@@ -21,6 +21,7 @@ PROOF = {
     ('ASIA', 'semua'): '12 tahun (2015–2026, mesin bot): +286,8× risiko, untung 11 dari 12 tahun',
     ('H4', 'semua'): '12 tahun (2015–2026, mesin bot): +189,7× risiko, untung 9 dari 12 tahun',
     ('NAKED', 'semua'): '12 tahun (2015–2026, mesin bot): +175,6× risiko, untung 9 dari 12 tahun; sisi jual paling kuat',
+    ('TAPS', 'semua'): '12 tahun (2015–2026, mesin bot): +2.049 sen per 0,01 lot, untung 9 dari 12 tahun',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
@@ -29,7 +30,8 @@ TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'S
           'ASIA': 'SL di sisi seberang rentang 08:00–11:00 WIB, tanpa TP, tutup 24:00 WIB',
           'PAGI7': 'SL di garis seberang (0,4× gerak harian 20 hari dari harga 07:00 WIB), tanpa TP, tutup 04:55 WIB besok',
           'H4': 'SL di garis seberang (high/low candle 4 jam ±1 pip), tanpa TP, tutup 04:55 WIB besok',
-          'NAKED': 'SL di ujung candle 1 jam terendah/tertinggi hari itu, tanpa TP, tutup 04:55 WIB besok'}
+          'NAKED': 'SL di ujung candle 1 jam terendah/tertinggi hari itu, tanpa TP, tutup 04:55 WIB besok',
+          'TAPS': 'SL darurat 1,5× gerak harian 20 hari, tanpa TP, tutup 21:30 WIB (posisi Jumat ditutup sebelum pasar libur)'}
 
 
 def px(v):
@@ -231,6 +233,14 @@ def detect(m, silver=None):
                     ext, ext_t, naked = (hi, lo), T[ci], None
                 elif naked is None and ((side > 0 and lo > ext[0]) or (side < 0 and hi < ext[1])):
                     naked, naked_t = ((hi, ext[1]) if side > 0 else (lo, ext[0])), T[ci]
+        # TAPS (aturan Frank Taps, dikutip G. Raschetti MQL5 2008; video @tradebydata.id): harga 02:00 WIB di atas harga 21:30 WIB = beli,
+        # tutup 21:30 WIB hari dagang berikutnya. Aturan asli tanpa SL; bot memakai SL darurat 1,5x ATR 20 hari (dipilih di 2015-2023, dicek 2024-2026).
+        q0, q1 = at(d0 + 1290), at(d0 + 1560)
+        a20 = m.atr_day(k, 20)
+        if a20 and q1 < hi_i and q0 - 1 >= lo_i and d0 + 1290 - T[q0 - 1] <= 10 and d0 + 1560 - T[q1 - 1] <= 10 and C[q1 - 1] > C[q0 - 1]:
+            nd = 3 if (EP + timedelta((d0 + 420) // 1440)).weekday() == 4 else 1     # Jumat -> Senin (bot menutup sebelum akhir pekan)
+            S.append(dict(kind='TAPS', side=1, e=q1, t_signal=T[q1 - 1] + 1, s=1.5 * a20, tp=None, tend=d0 + 1440 * nd + 1290,
+                          why=f'harga 02:00 WIB {px(C[q1 - 1])} di atas harga 21:30 WIB {px(C[q0 - 1])}: arah naik malam ini cenderung berlanjut'))
     for s in S:
         s['entry'] = s.get('entry_px', O[s['e']])
         s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
@@ -321,7 +331,7 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED'):
+    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS'):
         s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'

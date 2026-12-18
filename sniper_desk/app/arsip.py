@@ -8,6 +8,11 @@ GLD = 'GLD harian 2004–2026 (22 tahun)'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Lanjut naik 02:00 · Aturan Frank Taps (MQL5 2008)', kategori='Waktu / sesi', status='dipakai', tanggal='19 Des 2026', kind='TAPS',
+         apa='Harga 02:00 WIB di atas harga 21:30 WIB = beli, tutup 21:30 WIB besok; SL darurat 1,5× ATR 20 hari; posisi Jumat ditutup sebelum akhir pekan.',
+         hasil='12 tahun (mesin bot): +2.049 sen, untung 9 dari 12 tahun. Tanpa SL (video): +2.445 sen tapi turun terdalam 561 sen; dengan SL darurat 380 sen.',
+         alasan='Selalu-beli 02:00 per trade lebih buruk; kebalikannya (02:00 di bawah) hampir nol. Diambil Haris 19 Des 2026 (video @tradebydata.id).',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
     dict(name='Naked bar 1 jam · Naked bar breakout H1 (Furhan Khan 2005)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='NAKED',
          apa='Candle 1 jam yang tidak menyentuh candle terendah (tertinggi) hari itu; tembus high (low)-nya = beli (jual), SL di candle ekstrem, tutup 04:55 WIB.',
          hasil='12 tahun (mesin bot): +175,6R, untung 9 dari 12 tahun; biaya ×2 tetap +43R; jual +135R (10/12 tahun), beli +47R (7/12).',
