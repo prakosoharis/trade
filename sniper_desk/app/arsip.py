@@ -8,6 +8,11 @@ GLD = 'GLD harian 2004–2026 (22 tahun)'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Tembus candle 4 jam · H4 breakout (forum MQL5 2015)', kategori='Teknikal', status='dipakai', tanggal='19 Des 2026', kind='H4',
+         apa='Garis high +1 pip / low −1 pip candle 4 jam WIB (mulai candle 06–10), dipindah tiap candle baru; tembusan pertama diikuti, garis seberang = SL, tutup 04:55 WIB.',
+         hasil='12 tahun (mesin bot): +189,7R, untung 9 dari 12 tahun; biaya ×2 tetap +44R; beli +77R, jual +101R; selalu-beli 10:00 −155R.',
+         alasan='Tahan biaya dan jeda masuk 1 menit. Diambil Haris 18 Des 2026 (video @tradebydata.id). Klaim video 10/12 tahun tidak terbukti (8–9/12).',
+         data='Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'),
     dict(name='Tembus rentang Asia · Asia range breakout 08–11 WIB', kategori='Waktu / sesi', status='dipakai', tanggal='16 Des 2026', kind='ASIA',
          apa='High/low 08:00–11:00 WIB; tembusan pertama diikuti, SL di sisi seberang, tanpa TP, tutup 24:00 WIB.',
          hasil='12 tahun (mesin bot, masuk 1 menit sesudah tembus): +286,8R, untung 11 dari 12 tahun (rugi 2019). Selalu-beli jam 11: −137R.',

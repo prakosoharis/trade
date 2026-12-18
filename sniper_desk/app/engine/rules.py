@@ -19,13 +19,15 @@ PROOF = {
     ('B1', 'lain'): 'arah besar turun atau Fed keras: ±$0 per $20 risiko',
     ('T1', 'semua'): '22 tahun, +1,05× risiko per trade (+$21 per $20), ±3 kali setahun',
     ('ASIA', 'semua'): '12 tahun (2015–2026, mesin bot): +286,8× risiko, untung 11 dari 12 tahun',
+    ('H4', 'semua'): '12 tahun (2015–2026, mesin bot): +189,7× risiko, untung 9 dari 12 tahun',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
           'P1': 'SL 0,5× gerak harian, tanpa TP, tutup 24 jam', 'B1': 'SL 0,5× gerak harian, tanpa TP, tutup 08:00 NY (20:00 WIB)',
           'T1': 'SL 2× gerak harian 20 hari, keluar saat tutup harian di bawah low 20 hari',
           'ASIA': 'SL di sisi seberang rentang 08:00–11:00 WIB, tanpa TP, tutup 24:00 WIB',
-          'PAGI7': 'SL di garis seberang (0,4× gerak harian 20 hari dari harga 07:00 WIB), tanpa TP, tutup 04:55 WIB besok'}
+          'PAGI7': 'SL di garis seberang (0,4× gerak harian 20 hari dari harga 07:00 WIB), tanpa TP, tutup 04:55 WIB besok',
+          'H4': 'SL di garis seberang (high/low candle 4 jam ±1 pip), tanpa TP, tutup 04:55 WIB besok'}
 
 
 def px(v):
@@ -159,8 +161,8 @@ def detect(m, silver=None):
     # tembusan pertama diikuti, garis seberang = SL, tutup 04:55 WIB besok. Masuk di candle M1 sesudah menit tembus (order pasar bot).
     for k in range(21, len(m.days)):
         x = m.days[k]
-        if x['z'] - x['a'] < 600:
-            continue
+        if x['z'] - x['a'] < 600 and k < len(m.days) - 1:
+            continue                                                       # hari pendek (libur) dilewati; hari berjalan (live) tetap diperiksa
         d0 = ((T[x['a']] + 420) // 1440) * 1440 - 420                     # tengah malam WIB (menit UTC) hari dagang ini
         lo_i, hi_i = x['a'], x['z'] + 1
         def at(t): return bisect.bisect_left(T, t, lo_i, hi_i)
@@ -181,6 +183,26 @@ def detect(m, silver=None):
                 S.append(dict(kind='PAGI7', side=side, e=e, t_signal=T[e - 1] + 1, s=abs(O[e] - opp), tp=None, tend=d0 + 1440 + 295,
                               why=f'harga 07:00 WIB {px(P0)}, garis ±{px(dist)} (0,4× gerak harian 20 hari {px(a)}); harga menembus '
                                   f'{px(lvl)} pukul {wib_s(T[e - 1], "%H:%M")} WIB'))
+        # H4 (video @tradebydata.id, forum MQL5 2015): candle 4 jam WIB 06-10, 10-14, 14-18, 18-22, 22-02. Tiap candle selesai (mulai 10:00):
+        # garis = high + 1 pip & low - 1 pip, berlaku sampai candle berikutnya selesai lalu pindah ke candle baru; tembusan pertama diikuti,
+        # garis seberang = SL, tanpa TP, tutup 04:55 WIB besok. Satu trade per hari.
+        end_i = at(d0 + 1440 + 295)
+        for st in (360, 600, 840, 1080, 1320):
+            ci, cj = at(d0 + st), at(d0 + st + 240)
+            if cj - ci < 150 or cj >= hi_i:
+                continue                                                      # candle belum selesai / data bolong
+            up, dn = max(m.H[ci:cj]) + 0.1, min(m.L[ci:cj]) - 0.1
+            stop = end_i if st == 1320 else min(end_i, at(d0 + st + 480))
+            hit = next((x for x in range(cj, min(stop, m.N - 1)) if m.H[x] >= up or m.L[x] <= dn), None)
+            if hit is None:
+                continue
+            sig = _tembus(m, hit, stop, up, dn)
+            if sig:
+                side, e, lvl, opp = sig
+                S.append(dict(kind='H4', side=side, e=e, t_signal=T[e - 1] + 1, s=abs(O[e] - opp), tp=None, tend=d0 + 1440 + 295,
+                              why=f'candle 4 jam {wib_s(T[ci], "%H:%M")}–{wib_s(T[cj - 1] + 1, "%H:%M")} WIB {px(dn + 0.1)}–{px(up - 0.1)}; harga menembus '
+                                  f'{px(lvl)} pukul {wib_s(T[e - 1], "%H:%M")} WIB'))
+            break
     for s in S:
         s['entry'] = s.get('entry_px', O[s['e']])
         s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
@@ -271,7 +293,7 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7'):
+    elif kind in ('ASIA', 'PAGI7', 'H4'):
         s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'

@@ -67,11 +67,20 @@ STRATEGIES = [
          sl='Di garis seberang (jarak SL = 2× 0,4 gerak harian).', keluar='Tanpa TP, ditutup pukul 04:55 WIB besok.',
          kapan='12 tahun: untung 9 dari 12 tahun, +56,1 kali risiko. Hasil terkumpul saat emas liar (2020, 2024–2026); saat emas tenang mendekati impas.',
          catatan='Risiko per trade besar (±$45 di 2026 per 0,01 lot). Searah dengan rentang Asia di sekitar 2 dari 3 hari.'),
+    dict(kind='H4', name='Tembus candle 4 jam', tag='H4 breakout (forum MQL5 2015)',
+         istilah='Inside/outside bar breakout H4: buy stop 1 pip di atas high candle 4 jam yang baru selesai dan sell stop 1 pip di bawah low-nya; '
+                 'belum kena sampai candle berikutnya selesai -> order dipindah. Sumber: postingan Muhammad Abdul Basir (forum MQL5 2015), video @tradebydata.id (Des 2026).',
+         gaya='Intraday', chart='H4 WIB (06, 10, 14, 18, 22)', arah='Beli atau jual',
+         bayangkan='Setiap 4 jam pagar dipasang ulang mengikuti candle terakhir. Pagar pertama yang didobrak menentukan arah sampai subuh.',
+         masuk='Mulai candle 06:00–10:00 WIB: garis atas = high + 1 pip, garis bawah = low − 1 pip. Belum ditembus sampai candle berikutnya selesai: garis pindah ke candle baru. Tembus atas = beli, bawah = jual.',
+         sl='Di garis seberang candle itu.', keluar='Tanpa TP, ditutup pukul 04:55 WIB besok. Satu trade per hari.',
+         kapan='12 tahun (mesin bot): untung 9 dari 12 tahun, +189,7 kali risiko; beli dan jual sama-sama untung; selalu-beli jam 10 malah rugi.',
+         catatan='Searah dengan Tembus rentang Asia di sekitar 85% hari. Kalah beruntun bisa sampai 21 kali.'),
 ]
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
-MULAI = {'ASIA': 29957340, 'PAGI7': 29957340}          # live sejak 17 Des 2026 00:00 WIB (menit UTC); sinyal sebelumnya = riwayat
+MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
 
 

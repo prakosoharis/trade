@@ -133,12 +133,12 @@ const ICON={
 const ic=(k,s=20,c='currentColor',w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
 // ---------- nama strategi untuk orang awam ----------
-const NAMA={'B1':'Beli pagi','POLA GANDA':'Pola ganda','P1':'Tembus high kemarin','SMT':'Selisih emas–perak','T1':'Tren panjang','ASIA':'Tembus rentang Asia','PAGI7':'Tembus pagi 07:00'};
-const KODE={'B1':'B1','POLA GANDA':'PG','P1':'P1','SMT':'SMT','T1':'T1','ASIA':'RA','PAGI7':'K7'};
-const SINGKAT={'ASIA':'Tembus high/low 08:00–11:00 WIB diikuti, tutup 24:00 WIB.','PAGI7':'Garis ±0,4× gerak harian dari harga 07:00 WIB, tutup 04:55 WIB.','B1':'Beli 06:05 WIB, tutup otomatis 20:00 WIB.','POLA GANDA':'Puncak kembar = jual, lembah kembar = beli.',
+const NAMA={'B1':'Beli pagi','POLA GANDA':'Pola ganda','P1':'Tembus high kemarin','SMT':'Selisih emas–perak','T1':'Tren panjang','ASIA':'Tembus rentang Asia','PAGI7':'Tembus pagi 07:00','H4':'Tembus candle 4 jam'};
+const KODE={'B1':'B1','POLA GANDA':'PG','P1':'P1','SMT':'SMT','T1':'T1','ASIA':'RA','PAGI7':'K7','H4':'H4'};
+const SINGKAT={'H4':'Tembus high/low candle 4 jam WIB terakhir, tutup 04:55 WIB.','ASIA':'Tembus high/low 08:00–11:00 WIB diikuti, tutup 24:00 WIB.','PAGI7':'Garis ±0,4× gerak harian dari harga 07:00 WIB, tutup 04:55 WIB.','B1':'Beli 06:05 WIB, tutup otomatis 20:00 WIB.','POLA GANDA':'Puncak kembar = jual, lembah kembar = beli.',
   'P1':'Beli saat harga tutup di atas high kemarin.','SMT':'Emas buat puncak/lembah baru, perak tidak ikut.','T1':'Beli saat tutup di atas tertinggi 55 hari.'};
-const URUT=['B1','POLA GANDA','P1','T1','ASIA','PAGI7','SMT'];          // semua yang pernah live (riwayat)
-const AKTIF=['B1','POLA GANDA','P1','T1','ASIA','PAGI7'];               // SMT gugur 16 Des 2026 (uji 2015-2026)
+const URUT=['B1','POLA GANDA','P1','T1','ASIA','PAGI7','H4','SMT'];          // semua yang pernah live (riwayat)
+const AKTIF=['B1','POLA GANDA','P1','T1','ASIA','PAGI7','H4'];               // SMT gugur 16 Des 2026 (uji 2015-2026)
 const nama=k=>NAMA[k]||k;
 const CP={'LOW':'1%','MEDIUM':'0,75%','HIGH':'0,5%','VERY HIGH':'0,25%'},CLS=Object.keys(CP);
 const MX={'LOW':'Hanya risiko 1%','MEDIUM':'Risiko 1% dan 0,75%','HIGH':'Risiko 1% sampai 0,5%','VERY HIGH':'Semua sinyal (risiko 1% sampai 0,25%)'};
