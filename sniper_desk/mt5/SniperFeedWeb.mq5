@@ -9,7 +9,7 @@
 #property version     "1.11"
 #property description "Pengirim harga untuk Sniper XAU Desk. Tidak pernah menempatkan order."
 
-input string InpUrl      = "https://trade.deluwang.online/api/feed"; // alamat penerima di server
+input string InpUrl      = "https://trade.deluwang.my.id/api/feed"; // alamat penerima di server
 input string InpToken    = "";       // kunci rahasia (sama dengan FEED_TOKEN di server)
 input int    InpSeconds  = 10;       // jeda kirim (detik)
 input string InpGold     = "GOLDi";  // simbol emas (sama dengan data backtest)

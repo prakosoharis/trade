@@ -13,7 +13,7 @@
 
 #include <Trade/Trade.mqh>
 
-input string InpUrl     = "https://trade.deluwang.online/api/ea/"; // alamat server (akhiri dengan /)
+input string InpUrl     = "https://trade.deluwang.my.id/api/ea/"; // alamat server (akhiri dengan /)
 input string InpToken   = "";        // kunci rahasia (sama dengan FEED_TOKEN di server)
 input string InpSymbol  = "GOLDi";   // simbol emas
 input int    InpSeconds = 3;         // jeda tanya ke server (detik)

@@ -51,7 +51,7 @@ if (Test-Path $ex5) {
 Write-Host ''
 Write-Host 'Langkah terakhir di MT5:' -ForegroundColor Cyan
 Write-Host ' 1. Tools > Options > Expert Advisors: centang "Allow WebRequest for listed URL",'
-Write-Host '    tambahkan https://trade.deluwang.online lalu OK.'
+Write-Host '    tambahkan https://trade.deluwang.my.id lalu OK.'
 Write-Host ' 2. Navigator > Expert Advisors: klik kanan > Refresh.'
 Write-Host ' 3. Seret SniperFeedWeb ke chart XAUUSD, lalu OK (kunci sudah terisi).'
 Write-Host ' 4. Tutup jendela Remote Desktop dengan X, jangan Sign out.'
