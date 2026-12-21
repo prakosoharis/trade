@@ -61,9 +61,6 @@ def is_open(now):
 
 
 # ---------- pemeriksaan ----------
-EXP_WARN = (30, 14, 7, 3, 1)                     # sisa hari domain/sertifikat yang dikabarkan (sekali per ambang)
-
-
 def _cert_days(host):
     ctx = ssl.create_default_context()
     with socket.create_connection((host, 443), timeout=10) as s, ctx.wrap_socket(s, server_hostname=host) as t:
@@ -71,8 +68,8 @@ def _cert_days(host):
 
 
 def site_check(now):
-    """A9 (dicek tiap 10 menit, juga saat pasar tutup): situs bisa dibuka dari luar lewat alamat publiknya, sisa umur domain & sertifikat.
-    Rusak bila situs tidak terbuka, atau domain/sertifikat tinggal <= 3 hari. Pengingat 30/14/7/3/1 hari dikirim terpisah (sekali per ambang)."""
+    """A9 (dicek tiap 10 menit, juga saat pasar tutup): situs bisa dibuka dari luar lewat alamat publiknya. Rusak bila tidak terbuka.
+    Sisa umur domain & sertifikat hanya ditampilkan sebagai keterangan (tanpa pengingat, atas permintaan Haris 21 Des 2026)."""
     import requests
     cache = db.kv_get('a9') or {}
     if now - cache.get('t', 0) < 600:
@@ -91,19 +88,8 @@ def site_check(now):
     parts = [f'{host} {"terbuka" if up else f"TIDAK TERBUKA dari luar ({code})"}',
              f'domain habis {config.DOMAIN_EXPIRES} ({int(dom)} hari lagi)' if dom is not None else 'tanggal domain belum diisi',
              f'sertifikat {int(cert)} hari lagi' if cert is not None else 'sertifikat tidak terbaca']
-    ok = up and (dom is None or dom > 3) and (cert is None or cert > 3)
-    res = (ok, ' · '.join(parts))
-    sent = cache.get('warn', {})
-    for name, days in (('domain', dom), ('sertifikat', cert)):
-        if days is None:
-            continue
-        hit = [w for w in EXP_WARN if days <= w]
-        if hit and f'{name}{min(hit)}' not in sent:            # ambang terketat yang sudah dilewati, sekali saja
-            for w in hit:
-                sent[f'{name}{w}'] = int(now)
-            notify.send(f'PENGINGAT A9 · {name} {host if name == "sertifikat" else config.SITE_URL} habis dalam {max(0, int(days))} hari. '
-                        + ('Perpanjang di registrar, lalu ubah DOMAIN_EXPIRES di server.' if name == 'domain' else 'Cek SSL di Cloudflare.'))
-    db.kv_set('a9', dict(t=int(now), res=list(res), warn=sent))
+    res = (up, ' · '.join(parts))
+    db.kv_set('a9', dict(t=int(now), res=list(res)))
     return res
 
 
