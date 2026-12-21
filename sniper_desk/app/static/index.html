@@ -167,7 +167,7 @@ function closeSheet(){$('#sheet').classList.remove('on');$('#ov').classList.remo
 function pickInst(id){INST=id;try{localStorage.setItem('inst',id)}catch(e){};closeSheet();drawMarket();render();}
 const TABS=[['hari','Hari ini'],['hasil','Hasil'],['strategi','Strategi'],['akun','Akun']];
 const route=()=>(location.hash||'#hari').slice(1).split('/');
-function drawNav(){const r=route()[0]==='chart'?'hari':route()[0];
+function drawNav(){const r0=route()[0],r=r0==='chart'?'hari':r0==='review'?'hasil':r0;
   $('#snav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k===r?'on':''}">${ic(k,20)}${t}</a>`).join('');
   $('#tabbar').innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k===r?'on':''}">${ic(k,22,k===r?'var(--gold)':'currentColor')}${t}</a>`).join('');}
 function stageCard(x){const steps=x.stages||[];
@@ -313,7 +313,7 @@ async function viewHasil(){const x=curInst();if(x.status!=='LIVE')return stageCa
       ${Object.keys(kd).length?`<table class="tbl"><tr><th>Strategi</th><th class="r">Sinyal</th><th class="r">Hasil</th></tr>${URUT.filter(k=>kd[k]).map(k=>`<tr><td>${esc(nama(k))}</td><td class="r">${kd[k].n}</td><td class="r ${cl(kd[k].total)}">${sen(kd[k].total)}</td></tr>`).join('')}</table>`:''}</div>
       ${rows.length?`<div class="list" style="margin-top:12px">${rows.slice(SP*per,(SP+1)*per).map(r=>`<div class="it"><div style="display:flex;flex-direction:column;gap:2px"><div style="display:flex;align-items:center;gap:6px">${sideTag(r.side)}<span class="t">${esc(nama(r.kind))}</span>${risk(r.cls)}</div><span class="s">${hariTgl(r.t_entry*60)} ${hm(r.t_entry*60)} · ${esc(EXN[r.status]||r.status)}</span></div><b class="${cl(r.sen)}">${sen(r.sen)}</b></div>`).join('')}</div>
       ${n>1?`<div class="pager"><button onclick="SP--;render()" ${SP===0?'disabled':''}>‹ Sebelumnya</button><span>Halaman ${SP+1} dari ${n}</span><button onclick="SP++;render()" ${SP>=n-1?'disabled':''}>Berikutnya ›</button></div>`:''}`:''}`;}
-  return `<div class="stack"><div><h1>Hasil</h1><div class="lbl">Uang nyata dibandingkan dengan backtest 2 tahun</div></div>
+  return `<div class="stack"><div class="row" style="align-items:flex-end;flex-wrap:wrap"><div><h1>Hasil</h1><div class="lbl">Uang nyata dibandingkan dengan backtest 2 tahun</div></div><a href="#review" class="btn ghost">Review mingguan ${ic('right',16)}</a></div>
    <div class="cols"><div class="stack">${seg}${big}${tabs}<div>${body}</div></div><div class="stack">${cmp}</div></div></div>`;}
 
 // ---------- STRATEGI ----------
@@ -450,8 +450,43 @@ async function saveSet(b){b.disabled=true;await post('/api/settings',{modal:$('#
 async function tgTest(b){b.disabled=true;$('#tgres').textContent='mengirim…';const d=await post('/api/telegram/test');$('#tgres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi';b.disabled=false;}
 async function guardReport(b){b.disabled=true;$('#grres').textContent='mengirim…';const d=await post('/api/guard/report');$('#grres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi';b.disabled=false;}
 
+// ---------- review mingguan & buku pengembangan ----------
+const STC={usulan:'p-gold',disetujui:'p-gold',diuji:'p-gold',dipasang:'p-up',terbukti:'p-up',dibatalkan:'p-down',ditolak:'p-q'};
+const TKC={merah:'down',kuning:'',hijau:'up'};
+function tglR(t){return hariTgl?hariTgl(t):new Date(t*1000).toLocaleDateString('id-ID');}
+function tile(lbl,val,note,cls=''){return `<div class="card" style="padding:12px 14px"><div class="lbl">${lbl}</div><div style="font-size:20px;font-weight:800" class="${cls}">${val}</div>${note?`<div class="note">${note}</div>`:''}</div>`;}
+function angkaReview(d){if(!d||d.order==null)return '';
+  const tiles=[tile('Order selesai',nm(d.selesai,0),`${d.menang} menang · ${d.terbuka} masih terbuka`),
+    tile('Uang nyata',sen(d.nyata),`hasil sinyal ${sen(d.sinyal)}`,d.nyata>=0?'up':'down'),
+    tile('Biaya + selip per trade',d.biaya_selip==null?'–':nm(d.biaya_selip,1)+' sen','batas aturan R2: 3 sen',d.biaya_selip>3?'down':''),
+    tile('Jeda masuk rata-rata',d.jeda_rata==null?'–':nm(d.jeda_rata,1)+' menit',`selip harga rata-rata ${d.selip_rata==null?'–':'$'+nm(d.selip_rata,2)}`),
+    tile('Sinyal live',nm(d.sinyal_live,0),`${d.telat} telat · ${d.tanpa_order} tanpa order`,(d.telat+d.tanpa_order)>0.1*d.sinyal_live?'down':''),
+    tile('Saldo vs risiko',d.saldo==null?'–':nm(d.saldo,0)+' sen',d.dd_backtest?`aman ≥ ${nm(2*d.dd_backtest,0)} sen (2× turun terdalam backtest)`:'',d.saldo&&d.dd_backtest&&d.saldo<2*d.dd_backtest?'down':'up')];
+  const per=Object.entries(d.per_strategi||{});
+  const tbl=per.length?`<table class="tbl"><tr><th>Strategi</th><th class="r">Order</th><th class="r">Nyata</th><th class="r">Sinyal</th><th class="r">Turun dari puncak</th></tr>${per.map(([k,v])=>`<tr><td>${esc(nama(k))}</td><td class="r">${v.n}</td><td class="r ${cl(v.real)}">${sen(v.real)}</td><td class="r">${sen(v.sig)}</td><td class="r">${nm(v.dd_nyata,0)}${v.dd_backtest?` / ${nm(v.dd_backtest,0)}`:''}</td></tr>`).join('')}</table><div class="note">Turun dari puncak: uang nyata sejak awal / rekor backtest strategi itu (aturan R1: jeda bila nyata > 1,5× backtest).</div>`:'';
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${tiles.join('')}</div>${tbl}`;}
+function usulanItem(u){return `<div class="card stack" style="gap:6px;padding:12px 14px"><div class="row" style="align-items:flex-start"><b style="font-size:14px">${esc(u.judul)}</b><span class="pill ${STC[u.status]||'p-gold'}" style="flex-shrink:0">${esc(u.status)}</span></div>
+  <div class="lbl">${esc(u.tanggal)} · ${esc(u.kategori||'')}</div>${u.alasan?`<div class="note"><b>Kenapa:</b> ${esc(u.alasan)}</div>`:''}${u.uji?`<div class="note"><b>Cara uji / syarat:</b> ${esc(u.uji)}</div>`:''}
+  ${u.hasil?`<div class="note"><b>Hasil:</b> ${esc(u.hasil)}</div>`:''}${u.komit?`<div class="lbl">perubahan kode: ${esc(u.komit)}</div>`:''}</div>`;}
+function reviewCard(r,buka){return `<details class="card" ${buka?'open':''}><summary class="row"><span><span class="h">${esc(r.judul)}</span><br><span class="lbl">${tglR(r.dari)} – ${tglR(r.sampai-1)} · ditulis ${tglR(r.created)}</span></span>${ic('chev',16)}</summary>
+  <div class="stack" style="gap:12px;margin-top:10px">${r.ringkasan?`<p style="margin:0">${esc(r.ringkasan)}</p>`:''}${angkaReview(r.data)}
+  ${(r.temuan||[]).length?`<div class="stack" style="gap:6px"><span class="h">Temuan</span>${r.temuan.map(t=>`<div class="note" style="font-size:13px;line-height:20px"><b class="${TKC[t.tingkat]||''}">● ${esc(t.judul)}</b><br>${esc(t.isi)}</div>`).join('')}</div>`:''}
+  ${(r.usulan||[]).length?`<div class="stack" style="gap:8px"><span class="h">Rekomendasi improvement</span>${r.usulan.map(usulanItem).join('')}</div>`:''}</div></details>`;}
+async function viewReview(){const d=await api('/api/review');const live=d.live||{},cek=live.cek||{};
+  const rules=`<div class="card stack" style="gap:8px"><span class="h">Aturan keputusan</span><span class="note">Disepakati di depan supaya keputusan tidak karena panik atau serakah. Status dihitung dari 7 hari terakhir.</span>
+   ${(d.rules||[]).map(r=>{const bad=(cek[r.kode]||[]);const st=r.kode in cek?(bad.length?`<span class="pill p-down">kena</span>`:`<span class="pill p-up">aman</span>`):'<span class="pill p-gold">dicek saat review</span>';
+     return `<div class="row" style="align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line2)"><span style="flex:1"><b>${r.kode}</b> ${esc(r.isi)}<br><span class="lbl">Tindakan: ${esc(r.tindakan)}</span>${bad.length?`<br><span class="lbl down">${bad.map(esc).join(' · ')}</span>`:''}</span>${st}</div>`}).join('')}</div>`;
+  const revs=d.reviews||[];
+  const buku=(d.buku||[]);const by={};buku.forEach(u=>{(by[u.status]=by[u.status]||[]).push(u)});
+  const ringk=(d.status||[]).filter(s=>by[s]).map(s=>`<span class="pill ${STC[s]}">${s} ${by[s].length}</span>`).join(' ');
+  return `<div class="stack"><div><a href="#hasil" class="lbl" style="font-weight:600">‹ Hasil</a><h1>Review mingguan</h1><div class="lbl">Temuan, rekomendasi, dan riwayat pengembangan bot</div></div>
+   <div class="cols"><div class="stack">${revs.length?reviewCard(revs[0],true)+revs.slice(1).map(r=>reviewCard(r,false)).join(''):'<div class="card note">Belum ada review. Kirim "review minggu ini" ke Claude setiap Senin pagi.</div>'}
+     <div class="card stack" style="gap:10px"><span class="h">7 hari terakhir (otomatis)</span>${angkaReview(live)}</div></div>
+   <div class="stack">${rules}<div class="card stack" style="gap:10px"><div class="row"><span class="h">Buku pengembangan</span><span class="lbl">${buku.length} catatan</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${ringk}</div>
+     ${buku.map(usulanItem).join('')||'<div class="note">Belum ada catatan.</div>'}</div></div></div></div>`;}
+
 // ---------- render ----------
-const VIEWS={hari:viewHari,chart:viewChart,hasil:viewHasil,strategi:viewStrategi,akun:viewAkun};
+const VIEWS={hari:viewHari,chart:viewChart,hasil:viewHasil,strategi:viewStrategi,akun:viewAkun,review:viewReview};
 let RT=0,AFTER=[];   // AFTER: gambar chart dll. sesudah HTML halaman terpasang
 async function render(){const my=++RT;drawNav();const v=VIEWS[route()[0]]||viewHari;
   try{AFTER=[];const h=await v();const run=AFTER;if(my===RT){$('#main').innerHTML=h;run.forEach(f=>{try{f()}catch(e){}});}}catch(e){if(my===RT)$('#main').innerHTML=`<div class="card down">Gagal memuat: ${esc(e.message)}</div>`;}}

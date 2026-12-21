@@ -364,6 +364,13 @@ def telegram_test():
     return dict(ok=notify.send(f'Tes Sniper XAU Desk ({wib_s(int(time.time() // 60))} WIB): bot tersambung, sinyal akan dikirim ke sini.'))
 
 
+@app.get('/api/review')
+def review_page():
+    """Halaman Review: aturan keputusan, angka 7 hari terakhir, arsip review mingguan, buku pengembangan."""
+    from . import review
+    return review.page()
+
+
 @app.get('/api/guard')
 def guard_status():
     from . import guard

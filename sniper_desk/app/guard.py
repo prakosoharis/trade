@@ -242,9 +242,14 @@ def weekly_text(now):
         eq = pk = 0.0
         for r in rows:
             eq += r['profit_sen'] or 0; pk = max(pk, eq)
-        if pk - eq > DD_MAX:
-            red.append(f'C3 turun {nf(pk - eq, 0)} sen dari puncak, melewati patokan backtest {nf(DD_MAX, 0)}')
-        out.append(f'C3 turun dari puncak: {nf(pk - eq, 1)} sen (patokan backtest {nf(DD_MAX, 0)})')
+        from .review import backtest_dd
+        dd_max = backtest_dd()[0] or DD_MAX                  # turun terdalam backtest tersimpan (semua strategi aktif)
+        if pk - eq > dd_max:
+            red.append(f'C3 turun {nf(pk - eq, 0)} sen dari puncak, melewati patokan backtest {nf(dd_max, 0)}')
+        out.append(f'C3 turun dari puncak: {nf(pk - eq, 1)} sen (patokan backtest {nf(dd_max, 0)})')
+        bal = (db.kv_get('ea') or {}).get('balance')
+        if bal and bal < 2 * dd_max:
+            red.append(f'R3 saldo {nf(bal, 0)} sen di bawah 2× turun terdalam backtest ({nf(2 * dd_max, 0)} sen)')
     n_all = c.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
     n_skip = c.execute("SELECT COUNT(*) FROM orders WHERE state IN ('lewat','gagal')").fetchone()[0]
     why = c.execute("SELECT msg, COUNT(*) n FROM orders WHERE state IN ('lewat','gagal') GROUP BY msg ORDER BY n DESC LIMIT 3").fetchall()
@@ -252,6 +257,7 @@ def weekly_text(now):
         red.append(f'C4 {n_skip} dari {n_all} order dilewati/gagal')
     out.append(f'C4 dilewati/gagal: {n_skip} dari {n_all} order' + (' · ' + '; '.join(f'{w["n"]}× {w["msg"] or "tanpa keterangan"}' for w in why) if why else ''))
     out.append('TANDA MERAH:\n' + '\n'.join(red) if red else 'Tidak ada tanda merah.')
+    out.append('Bahas di sesi review (kirim "review minggu ini" ke Claude); hasilnya tercatat di aplikasi, menu Hasil → Review mingguan.')
     return '\n'.join(out)
 
 

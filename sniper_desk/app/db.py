@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS signals (id INTEGER PRIMARY KEY AUTOINCREMENT, key TE
   why TEXT, proof TEXT, late TEXT, exit_rule TEXT, lamp TEXT, status TEXT, exit_t INTEGER, exit_px REAL, r REAL,
   float_r REAL, source TEXT, notified INTEGER DEFAULT 0, taken INTEGER DEFAULT 0, taken_px REAL, created INTEGER);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT, updated INTEGER);
+CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, minggu TEXT UNIQUE, judul TEXT, created INTEGER, dari INTEGER, sampai INTEGER,
+  ringkasan TEXT, temuan TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS improve (id INTEGER PRIMARY KEY AUTOINCREMENT, tanggal TEXT, judul TEXT, kategori TEXT, alasan TEXT, uji TEXT, status TEXT,
+  komit TEXT, hasil TEXT, review_id INTEGER, created INTEGER, updated INTEGER);
 CREATE TABLE IF NOT EXISTS gld (date TEXT PRIMARY KEY, close REAL, tonnes REAL);
 CREATE TABLE IF NOT EXISTS y2 (date TEXT PRIMARY KEY, val REAL);
 CREATE TABLE IF NOT EXISTS events (t INTEGER, code TEXT, title TEXT, PRIMARY KEY (t, code));
