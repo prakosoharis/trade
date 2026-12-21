@@ -1,10 +1,12 @@
 # Mata Kedua: penjaga kesehatan tiap menit (A1–A8), laporan pagi, dan rapor Minggu ke Telegram.
 # Penjaga hanya melapor; tidak pernah mematikan order otomatis.
 import logging
+import socket
+import ssl
 import time
 from datetime import datetime, timedelta
 
-from . import db, notify, orders
+from . import config, db, notify, orders
 from .engine.core import NY
 from .strategies import label
 
@@ -12,8 +14,8 @@ log = logging.getLogger('guard')
 
 NAMES = {'A1': 'EA harga mengirim', 'A2': 'EA order melapor', 'A3': 'MT5 tersambung dan harga emas bergerak',
          'A4': 'Algo Trading menyala', 'A5': 'Sinyal tercatat tepat waktu', 'A6': 'Harga pasar lain masuk akal',
-         'A7': 'EA mengambil order', 'A8': 'Posisi MT5 cocok dengan Jurnal'}
-GRACE = {'A3': 120, 'A8': 180}                    # detik rusak berturut-turut sebelum dikabarkan
+         'A7': 'EA mengambil order', 'A8': 'Posisi MT5 cocok dengan Jurnal', 'A9': 'Situs, domain, dan sertifikat'}
+GRACE = {'A3': 120, 'A8': 180, 'A9': 900}                    # detik rusak berturut-turut sebelum dikabarkan
 REMIND = 3600                                     # pengingat tiap 60 menit selama belum pulih
 RANGES = {'XAG_USD': ('Perak', 10, 200), 'EUR_USD': ('Euro', 0.5, 2), 'GBP_USD': ('Pound', 0.5, 2.5),
           'USD_JPY': ('Yen', 50, 300), 'USD_CAD': ('Dolar Kanada', 0.8, 2), 'USD_CHF': ('Franc Swiss', 0.4, 2)}
@@ -59,6 +61,52 @@ def is_open(now):
 
 
 # ---------- pemeriksaan ----------
+EXP_WARN = (30, 14, 7, 3, 1)                     # sisa hari domain/sertifikat yang dikabarkan (sekali per ambang)
+
+
+def _cert_days(host):
+    ctx = ssl.create_default_context()
+    with socket.create_connection((host, 443), timeout=10) as s, ctx.wrap_socket(s, server_hostname=host) as t:
+        return (ssl.cert_time_to_seconds(t.getpeercert()['notAfter']) - time.time()) / 86400
+
+
+def site_check(now):
+    """A9 (dicek tiap 10 menit, juga saat pasar tutup): situs bisa dibuka dari luar lewat alamat publiknya, sisa umur domain & sertifikat.
+    Rusak bila situs tidak terbuka, atau domain/sertifikat tinggal <= 3 hari. Pengingat 30/14/7/3/1 hari dikirim terpisah (sekali per ambang)."""
+    import requests
+    cache = db.kv_get('a9') or {}
+    if now - cache.get('t', 0) < 600:
+        return tuple(cache['res'])
+    host = config.SITE_URL.split('//')[-1].split('/')[0]
+    try:
+        code = requests.get(config.SITE_URL + '/masuk', timeout=20).status_code
+    except Exception as e:
+        code = type(e).__name__
+    try:
+        cert = _cert_days(host)
+    except Exception:
+        cert = None
+    dom = (datetime.strptime(config.DOMAIN_EXPIRES, '%Y-%m-%d').timestamp() - now) / 86400 if config.DOMAIN_EXPIRES else None
+    up = code == 200
+    parts = [f'{host} {"terbuka" if up else f"TIDAK TERBUKA dari luar ({code})"}',
+             f'domain habis {config.DOMAIN_EXPIRES} ({int(dom)} hari lagi)' if dom is not None else 'tanggal domain belum diisi',
+             f'sertifikat {int(cert)} hari lagi' if cert is not None else 'sertifikat tidak terbaca']
+    ok = up and (dom is None or dom > 3) and (cert is None or cert > 3)
+    res = (ok, ' · '.join(parts))
+    sent = cache.get('warn', {})
+    for name, days in (('domain', dom), ('sertifikat', cert)):
+        if days is None:
+            continue
+        hit = [w for w in EXP_WARN if days <= w]
+        if hit and f'{name}{min(hit)}' not in sent:            # ambang terketat yang sudah dilewati, sekali saja
+            for w in hit:
+                sent[f'{name}{w}'] = int(now)
+            notify.send(f'PENGINGAT A9 · {name} {host if name == "sertifikat" else config.SITE_URL} habis dalam {max(0, int(days))} hari. '
+                        + ('Perpanjang di registrar, lalu ubah DOMAIN_EXPIRES di server.' if name == 'domain' else 'Cek SSL di Cloudflare.'))
+    db.kv_set('a9', dict(t=int(now), res=list(res), warn=sent))
+    return res
+
+
 def checks(now):
     """Hasil A1–A8: ok True (sehat) / False (rusak) / None (tidak dicek), plus keterangan."""
     c = db.conn(); op = is_open(now); auto = orders.enabled()
@@ -107,6 +155,8 @@ def checks(now):
         R['A6'] = closed
     else:
         R['A6'] = others_ok(c)
+
+    R['A9'] = site_check(now)
 
     if not ea_alive:
         R['A7'] = (None, 'menunggu EA order (A2)')

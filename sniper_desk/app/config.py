@@ -35,3 +35,7 @@ PORT = int(env('PORT', '8080'))
 
 CLASSES = ['LOW', 'MEDIUM', 'HIGH', 'VERY HIGH']
 RISK_PCT = {'LOW': 1.0, 'MEDIUM': 0.75, 'HIGH': 0.5, 'VERY HIGH': 0.25}
+
+# Alamat situs & masa berlaku domain (dipantau Mata Kedua A9). Perpanjang domain -> ubah DOMAIN_EXPIRES di .env (format YYYY-MM-DD).
+SITE_URL = env('SITE_URL', 'https://trade.deluwang.my.id')
+DOMAIN_EXPIRES = env('DOMAIN_EXPIRES', '2027-12-20')   # deluwang.my.id (registrar Exabytes), whois 21 Des 2026
