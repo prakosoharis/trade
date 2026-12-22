@@ -104,10 +104,14 @@ def events_from_files():
                         rows.append((t, r['kode'], r['kode']))
             elif path.endswith('kalender_US.csv'):
                 for line in open(path):
-                    p = line.split('\t')
-                    if len(p) > 2 and p[2] == 'fed-interest-rate-decision' and p[0] >= '2023':
-                        t = calendar.timegm(datetime.strptime(p[0][:16], '%Y.%m.%d %H:%M').timetuple()) // 60
+                    p = line.rstrip('\n').split('\t')
+                    if len(p) < 6 or not p[0][:4].isdigit():
+                        continue
+                    t = calendar.timegm(datetime.strptime(p[0][:16], '%Y.%m.%d %H:%M').timetuple()) // 60
+                    if p[2] == 'fed-interest-rate-decision' and p[0] >= '2023':
                         rows.append((t, 'FOMC', 'Keputusan Fed'))
+                    if p[5] == '3' and p[0][11:16] != '00:00':       # semua rilis AS bintang 3 (jam UTC), untuk Tembus level besar
+                        rows.append((t, 'HI', p[3]))
         except OSError:
             continue
     _put_events(rows)
@@ -121,13 +125,16 @@ def ff_week():
     for x in r.json():
         if x.get('country') != 'USD' or x.get('impact') not in ('High', 'Medium'):
             continue
-        t = calendar.timegm(datetime.fromisoformat(x['date']).utctimetuple()) // 60
+        dt = datetime.fromisoformat(x['date'])
+        t = calendar.timegm(dt.utctimetuple()) // 60
         cal.append(dict(t=t, title=x['title'], impact=x['impact'], forecast=x.get('forecast'), previous=x.get('previous'), actual=x.get('actual')))
         title = x['title']
         code = 'NFP' if 'Non-Farm Employment Change' in title else 'CPI' if title.startswith('CPI m/m') else \
             'FOMC' if 'Federal Funds Rate' in title else None
         if code and x.get('impact') == 'High':
             rows.append((t, code, title))
+        if x.get('impact') == 'High' and (dt.hour, dt.minute) != (0, 0):   # jam 00:00 New York = sepanjang hari / tentatif
+            rows.append((t, 'HI', title))
     _put_events(rows)
     db.kv_set('calendar', cal)
     return cal

@@ -4,7 +4,13 @@ import math
 from datetime import timedelta
 
 from .. import config
+from ..strategies import LATE
 from .core import EP, ny_dt, wib_s
+
+# 22 Des 2026: Beli pagi & Tren EMA 4 jam hanya diambil searah arah besar 13 minggu (GLD 65 hari). Melawan arah besar rugi di
+# 2015-2020 maupun 2021-2026 (mesin_uji/out/inovasi.txt). Dikosongkan oleh skrip uji untuk membandingkan sebelum/sesudah.
+SARING_TREN = {'B1', 'EMA4'}
+LEVEL_TREND = 'gld'          # arah besar Tembus level besar: 'gld' = GLD 65 hari (live & backtest), 'px' = tutup harian emas 65 hari (lab)
 
 # Bukti backtest per varian (tab "Sistem Sinyal XAU v1", menu.py/menu2.py, data broker 2024-2026, per $20 risiko).
 PROOF = {
@@ -16,28 +22,30 @@ PROOF = {
     ('P1', 'turun'): '31 trade, menang 61%, +$6,9 per $20 risiko',
     ('P1', 'keras'): 'Fed keras: ±$0 per $20 risiko',
     ('B1', 'aktif'): '410 trade, +$3,2 per $20 risiko, untung/rugi 1,6',
-    ('B1', 'lain'): 'arah besar turun atau Fed keras: ±$0 per $20 risiko',
+    ('B1', 'lain'): 'Fed keras: ±$0 per $20 risiko (arah besar turun dilewati sejak 22 Des 2026)',
     ('T1', 'semua'): '22 tahun, +1,05× risiko per trade (+$21 per $20), ±3 kali setahun',
     ('ASIA', 'semua'): '12 tahun (2015–2026, mesin bot): +286,8× risiko, untung 11 dari 12 tahun',
     ('H4', 'semua'): '12 tahun (2015–2026, mesin bot): +189,7× risiko, untung 9 dari 12 tahun',
     ('NAKED', 'semua'): '12 tahun (2015–2026, mesin bot): +175,6× risiko, untung 9 dari 12 tahun; sisi jual paling kuat',
     ('TAPS', 'semua'): '12 tahun (2015–2026, mesin bot): +2.049 sen per 0,01 lot, untung 9 dari 12 tahun',
-    ('EMA4', 'semua'): '12 tahun (2015–2026, mesin bot): +44,6× risiko, untung 8 dari 12 tahun; SL besar (±$113 di 2026)',
+    ('EMA4', 'semua'): '12 tahun (2015–2026, mesin bot), hanya searah arah besar: +1.862 sen per 0,01 lot, untung 8 dari 12 tahun; SL besar (±$113 di 2026)',
     ('MA', 'semua'): '12 tahun (2015–2026, mesin bot): +3.972 sen per 0,01 lot, untung 8 dari 12 tahun; 2015–2023 ±impas, untung dari era emas liar',
     ('GAP', 'semua'): '12 tahun (2015–2026, mesin bot): +1.522 sen per 0,01 lot, untung 8 dari 12 tahun; lawan arah gap rugi besar',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
+    ('LEVEL', 'semua'): '12 tahun (2015–2026, mesin bot): +1.915 sen per 0,01 lot, untung 9 dari 12 tahun, menang 25%, turun terdalam 222 sen',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
-          'P1': 'SL 0,5× gerak harian, tanpa TP, tutup 24 jam', 'B1': 'SL 0,5× gerak harian, tanpa TP, tutup 08:00 NY (20:00 WIB)',
+          'P1': 'SL 0,5× gerak harian, tanpa TP, tutup 24 jam', 'B1': 'hanya saat arah besar naik; SL 0,5× gerak harian, tanpa TP, tutup 08:00 NY (20:00 WIB)',
           'T1': 'SL 2× gerak harian 20 hari, keluar saat tutup harian di bawah low 20 hari',
           'ASIA': 'SL di sisi seberang rentang 08:00–11:00 WIB, tanpa TP, tutup 24:00 WIB',
           'PAGI7': 'SL di garis seberang (0,4× gerak harian 20 hari dari harga 07:00 WIB), tanpa TP, tutup 04:55 WIB besok',
           'H4': 'SL di garis seberang (high/low candle 4 jam ±1 pip), tanpa TP, tutup 04:55 WIB besok',
           'NAKED': 'SL di ujung candle 1 jam terendah/tertinggi hari itu, tanpa TP, tutup 04:55 WIB besok',
           'TAPS': 'SL darurat 1,5× gerak harian 20 hari, tanpa TP, tutup 21:30 WIB (posisi Jumat ditutup sebelum pasar libur)',
-          'EMA4': 'SL 3× gerak 4 jam (ATR 14), TP 4× gerak 4 jam, tanpa batas waktu (ditahan lewat akhir pekan)',
+          'EMA4': 'hanya searah arah besar; SL 3× gerak 4 jam (ATR 14), TP 4× gerak 4 jam, tanpa batas waktu (ditahan lewat akhir pekan)',
           'MA': 'SL darurat 2× gerak harian 20 hari, tanpa TP, ditutup saat MA 20 memotong balik MA 60 (ditahan lewat akhir pekan)',
-          'GAP': 'SL 3× gerak rata-rata candle 1 jam, tanpa TP, tutup Selasa 01:00 WIB'}
+          'GAP': 'SL 3× gerak rata-rata candle 1 jam, tanpa TP, tutup Selasa 01:00 WIB',
+          'LEVEL': 'SL 0,75× jarak ke balik level (± 0,25 gerak 1 jam), tanpa TP, tutup 24 jam atau 15 menit sebelum rilis besar AS'}
 
 
 def px(v):
@@ -122,6 +130,8 @@ def detect(m, silver=None):
         a = m.atr_day(k)
         if not a:
             continue
+        if 'B1' in SARING_TREN and m.ctx.trend_up(m.prev_day(e)) is False:
+            continue                                                       # arah besar turun: beli pagi dilewati
         tend = T[e] + (x['dn'] * 1440 + 8 * 60 - m.NYT[e])
         S.append(dict(kind='B1', side=1, e=e, t_signal=T[e], s=0.5 * a, tp=None, tend=tend,
                       why=f'beli di awal hari dagang (06:05 WIB); gerak harian rata-rata {px(a)}'))
@@ -274,6 +284,9 @@ def detect(m, silver=None):
         if hit is None:
             continue
         e = hit + 1; s_ = 3 * B4[q]['atr']
+        tu = m.ctx.trend_up(m.prev_day(e))
+        if 'EMA4' in SARING_TREN and tu is not None and tu != (side > 0):
+            continue                                                       # melawan arah besar 13 minggu: dilewati, tidak memakai jatah posisi
         S.append(dict(kind='EMA4', side=side, e=e, t_signal=T[hit] + 1, s=s_, tp=4 / 3, tend=None,
                       why=f'candle 4 jam {wib_s(B4[q]["t"], "%d %b %H:%M")} WIB tutup {px(B4[q]["c"])} {"di atas" if side > 0 else "di bawah"} EMA 100 {px(ema[q])}; '
                           f'harga menembus {"high" if side > 0 else "low"} 15 candle {px(lvl)} pukul {wib_s(T[hit], "%H:%M")} WIB'))
@@ -292,10 +305,136 @@ def detect(m, silver=None):
             continue
         S.append(dict(kind='MA', side=want[q], e=e, t_signal=T[e], s=2 * a20, tp=None, tend=None, kq=q,
                       why=f'candle 15 menit {wib_s(M15[q]["t"], "%H:%M")} WIB: MA 20 pindah ke {"atas" if want[q] > 0 else "bawah"} MA 60'))
+    S.extend(level_signals(m, B4))
     for s in S:
         s['entry'] = s.get('entry_px', O[s['e']])
         s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
         classify(m, s)
+    return S
+
+
+def _frac(B):
+    """Fraktal ketat 2 kiri / 2 kanan: puncak lebih tinggi dari 4 candle tetangga, lembah lebih rendah (sama dengan lab ct_lab_build)."""
+    hi = [False] * len(B); lo = [False] * len(B)
+    for n in range(2, len(B) - 2):
+        hi[n] = all(B[n]['h'] > B[q]['h'] for q in (n - 2, n - 1, n + 1, n + 2))
+        lo[n] = all(B[n]['l'] < B[q]['l'] for q in (n - 2, n - 1, n + 1, n + 2))
+    return hi, lo
+
+
+def level_signals(m, B4):
+    """LEVEL (lab "Claude trader v2", 22 Des 2026, mesin_uji/scripts/ct_lab_build.py + ct_oos.py): candle 15 menit tutup menembus level besar
+    searah arah besar 13 minggu -> masuk di menit berikutnya. Level besar = puncak/lembah 4 jam (fraktal 2-2, umur <= 30 hari), high/low kemarin,
+    atau puncak/lembah 1 jam yang berumur >= 48 jam; level hilang begitu candle 1 jam tutup melewatinya, tiap level hanya sekali.
+    Syarat: rentang hari ini < 1x gerak harian 14 hari, bukan 04:00-06:00 WIB, tidak ada rilis AS bintang 3 dari 60 menit sebelum sampai
+    15 menit sesudah candle tutup. SL = 0,75x jarak ke (level atau ekor candle) +- 0,25 ATR 1 jam; tanpa TP; tutup 24 jam atau 15 menit
+    sebelum rilis AS bintang 3; satu posisi sekaligus."""
+    T, O, H1, M15, ctx = m.T, m.O, m.H1, m.M15, m.ctx
+    a1 = []; a = None                                                      # ATR 1 jam gaya Wilder
+    for b in H1:
+        a = b['tr'] if a is None else a + (b['tr'] - a) / 14
+        a1.append(a)
+    sh1, sl1 = _frac(H1); sh4, sl4 = _frac(B4)
+    h1i = {b['t'] // 60: n for n, b in enumerate(H1)}
+    day = {}                                                               # hari dagang (batas 22:00 UTC) dari candle 1 jam
+    for b in H1:
+        x = day.get((b['t'] + 120) // 1440)
+        if x is None:
+            day[(b['t'] + 120) // 1440] = [b['o'], b['h'], b['l'], b['c']]
+        else:
+            x[1] = max(x[1], b['h']); x[2] = min(x[2], b['l']); x[3] = b['c']
+    dk = sorted(day); dtr = []
+    for n, k in enumerate(dk):
+        x = day[k]; pc = day[dk[n - 1]][3] if n else x[0]
+        dtr.append(max(x[1] - x[2], abs(x[1] - pc), abs(x[2] - pc)))
+    act = {(1, 1): [], (1, -1): [], (4, 1): [], (4, -1): []}              # (TF, 1 atap / -1 lantai): [harga, menit bentuk, sudah ditembus, indeks candle]
+    pd = {}                                                                # high/low kemarin: [harga, menit bentuk, sudah ditembus, masih berlaku]
+    h1d = h4d = -1; cur = dst = None; dhi = dlo = prev_c = None; busy = -1; S = []
+    NAMA_LV = {1: ('puncak 1 jam', 'lembah 1 jam'), 4: ('puncak 4 jam', 'lembah 4 jam'), 0: ('high kemarin', 'low kemarin')}
+    for b in M15:
+        t = b['t'] + 15; i = b['z']
+        if i + 1 >= m.N:
+            break                                                          # candle 15 menit belum selesai (live)
+        hn = h1i.get((t - 1) // 60)
+        if hn is None or hn < 1:
+            prev_c = b['c']; continue
+        hidx = hn - 1
+        while h1d < hidx:                                                  # candle 1 jam (dan 4 jam) yang sudah selesai
+            h1d += 1; q = h1d; c = H1[q]['c']
+            for key in act:
+                act[key] = [x for x in act[key] if not (c - x[0]) * key[1] > 0]
+            if (H1[q]['t'] + 120) // 1440 == cur:
+                for s, x in pd.items():
+                    if x[3] and (c - x[0]) * s > 0:
+                        x[3] = False
+            p = q - 2
+            if p >= 2:
+                if sh1[p]:
+                    act[(1, 1)].append([H1[p]['h'], H1[p]['t'], False, p])
+                if sl1[p]:
+                    act[(1, -1)].append([H1[p]['l'], H1[p]['t'], False, p])
+            for s in (1, -1):
+                act[(1, s)] = [x for x in act[(1, s)] if x[3] >= q - 120]
+            tcm = H1[q]['t'] + 60
+            while h4d + 1 < len(B4) and B4[h4d + 1]['t'] + 240 <= tcm:
+                h4d += 1; p4 = h4d - 2
+                if p4 >= 2:
+                    if sh4[p4]:
+                        act[(4, 1)].append([B4[p4]['h'], B4[p4]['t'], False, p4])
+                    if sl4[p4]:
+                        act[(4, -1)].append([B4[p4]['l'], B4[p4]['t'], False, p4])
+                for s in (1, -1):
+                    act[(4, s)] = [x for x in act[(4, s)] if x[3] >= h4d - 180]
+        dn = (b['t'] + 120) // 1440
+        if dn != cur:
+            cur = dn; j = bisect.bisect_left(dk, dn) - 1
+            dst = None
+            if j >= (65 if LEVEL_TREND == 'px' else 13):
+                s13 = (1 if day[dk[j]][3] > day[dk[j - 65]][3] else -1) if LEVEL_TREND == 'px' else None
+                dst = (s13, sum(dtr[j - 13:j + 1]) / 14)
+            dhi, dlo = b['h'], b['l']
+            pd = {1: [day[dk[j]][1], t, False, True], -1: [day[dk[j]][2], t, False, True]} if dst else {}
+        else:
+            dhi = max(dhi, b['h']); dlo = min(dlo, b['l'])
+        if dst is None or prev_c is None:
+            prev_c = b['c']; continue
+        c = b['c']; atr = a1[hidx]; hit = None
+        for typ in (1, 4, 0):                                              # urutan lab: 1 jam, 4 jam, kemarin
+            for s in (1, -1):
+                cands = act[(typ, s)] if typ else ([pd[s]] if s in pd and pd[s][3] else [])
+                best = None
+                for x in cands:
+                    if not x[2] and (prev_c <= x[0] < c if s > 0 else prev_c >= x[0] > c) and (best is None or x[1] > best[1]):
+                        best = x
+                if best:
+                    best[2] = True                                         # tiap level hanya ditembus sekali
+                    if hit is None and (typ != 1 or t - best[1] >= 48 * 60):
+                        hit = (typ, s, best)                               # level besar: 4 jam, kemarin, atau 1 jam berumur >= 48 jam
+        prev_c = c
+        if hit is None or T[i] <= busy:
+            continue
+        typ, s, lv = hit
+        e = i + 1
+        if T[e] - T[i] > 60:
+            continue                                                       # celah data / akhir pekan
+        tu = ctx.trend_up(m.prev_day(e)) if LEVEL_TREND == 'gld' else (dst[0] > 0)
+        if tu is None or tu != (s > 0) or 4 <= ((t + 420) % 1440) // 60 < 6 or ctx.hi_block(t) or (dhi - dlo) >= dst[1]:
+            continue
+        dt = ny_dt(T[e])
+        if dt.weekday() == 4 and dt.hour >= 16:
+            continue                                                       # Jumat sore New York: posisi ditutup sebelum akhir pekan
+        r0 = c - (min(lv[0], b['l']) - 0.25 * atr) if s > 0 else (max(lv[0], b['h']) + 0.25 * atr) - c
+        slp = c - s * 0.75 * r0; dist = s * (O[e] - slp)
+        nx = ctx.hi_next(t)
+        tend = min(T[e] + 1440, nx - 15) if nx else T[e] + 1440
+        if dist <= 0 or tend - T[e] < 10:
+            continue
+        S.append(dict(kind='LEVEL', side=s, e=e, t_signal=t, s=dist, tp=None, tend=tend,
+                      why=f'candle 15 menit {wib_s(b["t"], "%H:%M")}–{wib_s(t, "%H:%M")} WIB tutup {px(c)} menembus '
+                          f'{NAMA_LV[typ][0 if s > 0 else 1]} {px(lv[0])} (umur {(t - lv[1]) / 60:.0f} jam), searah arah besar 13 minggu; '
+                          f'hari ini baru bergerak {100 * (dhi - dlo) / dst[1]:.0f}% dari gerak harian rata-rata'))
+        r = m.sim(e, s, O[e], dist, tend)
+        busy = r['exit_t'] or 10 ** 12
     return S
 
 
@@ -427,10 +566,10 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4', 'MA', 'GAP'):
-        s['late'] = f'jangan masuk bila harga sudah lewat garis seberang {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
+    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4', 'MA', 'GAP', 'LEVEL'):
+        s['late'] = f'jangan masuk bila harga sudah lewat SL {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + LATE.get(kind, 60), "%H:%M")} WIB'
     else:
-        s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + 30, "%H:%M")} WIB'
+        s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + LATE.get(kind, 60), "%H:%M")} WIB'
     s['why_full'] = (f'{s["why"]}. Arah besar {s["context"]["arah_besar"] or "?"}, Fed {"keras" if fk else "tidak keras" if fk is False else "?"}, '
                      f'arus ETF {etf or "?"}, lampu {lamp}.')
 

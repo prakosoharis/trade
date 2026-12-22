@@ -27,10 +27,11 @@ STRATEGIES = [
                  'memanfaatkan kecenderungan emas naik di sesi Asia\u2013Eropa saat tren besar naik. Dua filter rezim (regime filter): tren 13 minggu dan sikap Fed (hawkish = mati).',
          gaya='Intraday', chart='Waktu (tanpa pola)', arah='Beli',
          bayangkan='Naik bus pagi yang rutenya searah angin: kalau angin mendorong dari belakang, perjalanan lebih mudah.',
-         masuk='Beli setiap hari pukul 06:05 WIB, saat pasar emas buka lagi sesudah jeda harian.',
+         masuk='Beli setiap hari pukul 06:05 WIB, saat pasar emas buka lagi sesudah jeda harian, hanya bila arah besar 3 bulan naik (sejak 22 Des 2026).',
          sl='Setengah gerak harian rata-rata.', keluar='Tanpa TP, ditutup pukul 20:00 WIB (08:00 New York), sebelum sesi Amerika ramai.',
          kapan='Hanya bagus saat arah besar 3 bulan naik dan Fed tidak keras: +$3,2 per trade (410 trade). Di luar itu sekitar $0, jadi risikonya diperkecil ke 0,25% modal.',
-         catatan='Paling sering muncul (hampir tiap hari). Lewati saat arah besar turun atau Fed keras.'),
+         catatan='Sejak 22 Des 2026 hari dengan arah besar turun dilewati otomatis: uji 12 tahun (mesin bot) +2.039 sen per 0,01 lot vs +1.448 '
+                 'tanpa saringan, turun terdalam 349 vs 635 sen. Saat Fed keras risikonya tetap diperkecil.'),
     dict(kind='T1', name='T1', tag='Turtle breakout 55/20',
          istilah='Turtle Trading System 2 / Donchian channel breakout: beli saat close di atas Donchian 55 hari, keluar saat close di bawah Donchian 20 hari, '
                  'SL 2N (N = ATR 20 hari). Trend following klasik: jarang menang, tapi sekali menang besar.',
@@ -101,9 +102,11 @@ STRATEGIES = [
                  'Sumber: artikel Nasarudin Redoy (MQL5, Okt 2026) khusus XAUUSD; video @tradebydata.id (Des 2026) memakai 30 menit, versi itu gugur di uji kita.',
          gaya='Swing (hari)', chart='H4 + EMA 100 + ATR 14', arah='Beli atau jual',
          bayangkan='Ikut arus besar: kalau harga di atas rata-rata 100 candle, tunggu harga memecahkan puncak 2,5 hari terakhir lalu ikut naik.',
-         masuk='Tiap candle 4 jam selesai: tutup di atas EMA 100 = beli saat harga menembus high 15 candle terakhir; di bawah = jual saat menembus low 15 candle. Order berlaku 1 candle.',
+         masuk='Tiap candle 4 jam selesai: tutup di atas EMA 100 = beli saat harga menembus high 15 candle terakhir; di bawah = jual saat menembus low 15 candle. Order berlaku 1 candle. '
+               'Sejak 22 Des 2026 hanya searah arah besar 3 bulan (beli saat arah besar naik, jual saat turun).',
          sl='3× gerak rata-rata candle 4 jam (ATR 14).', keluar='TP 4× ATR. Tanpa batas waktu: posisi ditahan lewat akhir pekan sampai kena SL atau TP. Satu posisi saja.',
-         kapan='12 tahun (mesin bot): untung 8 dari 12 tahun, +44,6 kali risiko, untung di era tenang maupun liar.',
+         kapan='12 tahun (mesin bot), hanya searah arah besar: +1.862 sen per 0,01 lot (tanpa saringan +1.348), untung 8 dari 12 tahun. '
+               'Melawan arah besar rugi di 2015–2020 maupun 2021–2026.',
          catatan='Risiko per trade besar: SL ±$113 di 2026 (pernah $623) per 0,01 lot. Posisi bisa kena celah harga Senin pagi.'),
     dict(kind='MA', name='Persilangan MA 15 menit', tag='MA 20/60 selalu di pasar (Bank Sentral Bolivia 2010)',
          istilah='Moving average crossover always-in-market: MA 20 di atas MA 60 (simple) = beli, di bawah = jual, balik arah tiap persilangan. '
@@ -124,11 +127,31 @@ STRATEGIES = [
          sl='3× gerak rata-rata candle 1 jam (ATR 14).', keluar='Tanpa TP, ditutup Selasa 01:00 WIB.',
          kapan='12 tahun (mesin bot): +1.522 sen per 0,01 lot, untung 8 dari 12 tahun; sejak 2021 untung tiap tahun. Melawan arah gap rugi besar.',
          catatan='Hanya seminggu sekali. Senin pagi posisinya berjalan bersama Beli pagi dan strategi tembus pagi.'),
+    dict(kind='LEVEL', name='Tembus level besar', tag='Key level breakout searah tren 13 minggu',
+         istilah='Key level breakout with trend filter: candle 15 menit close menembus level besar (swing high/low H4 30 hari, previous day high/low, '
+                 'atau swing H1 berumur ≥ 48 jam) searah tren 13 minggu, tanpa TP (let profits run) dengan time stop 24 jam. Hasil lab Claude 22 Des 2026: '
+                 'perbaikan dari tiket atap/lantai manual yang terbukti tanpa keunggulan; yang punya keunggulan justru momen tembusnya.',
+         gaya='Intraday (paling lama 24 jam)', chart='M15 + level H1/H4/harian', arah='Beli atau jual',
+         bayangkan='Atap yang sudah lama menahan harga akhirnya jebol searah arus besar: pembeli yang tertahan di bawahnya ikut mendorong.',
+         masuk='Candle 15 menit tutup menembus level besar searah arah besar 13 minggu (naik = hanya tembus ke atas, turun = hanya tembus ke bawah): '
+               'masuk di menit berikutnya. Dilewati bila hari ini sudah bergerak ≥ 1× gerak harian rata-rata, jam 04:00–06:00 WIB, '
+               'atau ada rilis besar AS dari 60 menit sebelum sampai 15 menit sesudahnya.',
+         sl='0,75× jarak dari harga masuk ke balik level (level atau ekor candle, ditambah seperempat gerak 1 jam).',
+         keluar='Tanpa TP. Ditutup 24 jam sesudah masuk, 15 menit sebelum rilis besar AS, atau sebelum pasar libur akhir pekan. Satu posisi saja.',
+         kapan='12 tahun (mesin bot): +1.915 sen per 0,01 lot, untung 9 dari 12 tahun, turun terdalam hanya 222 sen. Beli +1.574, jual +341 sen; '
+               'tanpa 10 trade terbaik tetap +809 sen. Jarang rugi bersamaan dengan strategi lain.',
+         catatan='Menang hanya ±25% trade: kalah beruntun 20 kali itu normal. Telat masuk menggerus untung (telat 60 menit hilang ±60%).'),
 ]
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
+# Batas telat order (menit sesudah jam masuk sinyal). 22 Des 2026: 30 -> 60 menit; uji 2015-2026 per strategi: masuk telat 60 menit
+# tetap untung rata-rata di semua strategi, jadi lebih baik daripada sinyal dibuang (mesin_uji/out/uji_telat_per.txt).
+LATE = {'POLA GANDA': 120, 'SMT': 120, 'T1': 180, 'P1': 60, 'B1': 60, 'ASIA': 60, 'PAGI7': 60, 'H4': 60, 'NAKED': 60, 'TAPS': 60,
+        'EMA4': 60, 'MA': 60, 'GAP': 60, 'LEVEL': 60}
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
-MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100, 'EMA4': 29963100, 'MA': 29963100, 'GAP': 29963100}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/EMA4/MA/GAP 21 Des 2026 00:00 WIB; sinyal sebelumnya = riwayat
+MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100, 'EMA4': 29965770, 'MA': 29963100, 'GAP': 29963100,
+         'B1': 29965770, 'LEVEL': 29965770}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/MA/GAP 21 Des 2026 00:00 WIB; LEVEL 22 Des 20:30 WIB;
+# B1 & EMA4 dengan saringan arah besar 22 Des 20:30 WIB (sinyal lama yang baru muncul karena aturan berubah = riwayat, bukan order); sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
 
 

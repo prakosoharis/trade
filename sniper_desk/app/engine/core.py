@@ -45,10 +45,14 @@ class Ctx:
         self.yv = [r[1] for r in y2]
         self.ev_days = {}
         self.ev_times = []
+        self.hi_times = []                    # semua rilis AS bintang 3 (kode HI): dipakai strategi Tembus level besar
         for t, code in events:
+            if code == 'HI':
+                self.hi_times.append(t)
+                continue
             self.ev_days[ny_dt(t).date()] = code
             self.ev_times.append(t)
-        self.ev_times.sort()
+        self.ev_times.sort(); self.hi_times.sort()
 
     def trend_up(self, d):
         j = bisect.bisect_right(self.gd, d) - 1
@@ -68,6 +72,16 @@ class Ctx:
     def near_event(self, t, minutes=15):
         i = bisect.bisect_left(self.ev_times, t - minutes)
         return i < len(self.ev_times) and self.ev_times[i] <= t + minutes
+
+    def hi_block(self, t):
+        """Ada rilis AS bintang 3 dari 60 menit sebelum sampai 15 menit sesudah menit t."""
+        i = bisect.bisect_left(self.hi_times, t - 60)
+        return i < len(self.hi_times) and self.hi_times[i] <= t + 15
+
+    def hi_next(self, t):
+        """Menit rilis AS bintang 3 berikutnya sesudah t (None bila belum ada di jadwal)."""
+        i = bisect.bisect_right(self.hi_times, t)
+        return self.hi_times[i] if i < len(self.hi_times) else None
 
 
 class Market:
