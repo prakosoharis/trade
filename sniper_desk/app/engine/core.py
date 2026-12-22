@@ -87,7 +87,8 @@ class Ctx:
 class Market:
     """Candle M1 emas (urut waktu) beserta candle turunan dan ukuran gerak."""
 
-    def __init__(self, rows, ctx):
+    def __init__(self, rows, ctx, light=False):
+        """light = hanya candle harian (untuk Tren panjang di data 2 tahun): tanpa candle M15/H1 supaya cepat dan hemat memori."""
         self.ctx = ctx
         self.T = [r[0] for r in rows]; self.O = [r[1] for r in rows]; self.H = [r[2] for r in rows]
         self.L = [r[3] for r in rows]; self.C = [r[4] for r in rows]; self.V = [r[5] or 0 for r in rows]
@@ -111,6 +112,9 @@ class Market:
         for k, x in enumerate(days):
             pc = days[k - 1]['c'] if k else x['o']
             x['tr'] = max(x['h'] - x['l'], abs(x['h'] - pc), abs(x['l'] - pc))
+        if light:
+            self.M15 = self.H1 = self.SH = self.SL = []
+            return
         self.M15 = self.bars(15)
         self.H1 = self.bars(60)
         self.SH, self.SL = self.swings(self.H1)

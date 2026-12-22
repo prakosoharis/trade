@@ -150,7 +150,8 @@ LATE = {'POLA GANDA': 120, 'SMT': 120, 'T1': 180, 'P1': 60, 'B1': 60, 'ASIA': 60
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
 MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100, 'EMA4': 29965770, 'MA': 29963100, 'GAP': 29963100,
-         'B1': 29965770, 'LEVEL': 29965770}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/MA/GAP 21 Des 2026 00:00 WIB; LEVEL 22 Des 20:30 WIB;
+         'B1': 29965770, 'LEVEL': 29965770, 'T1': 29965770}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/MA/GAP 21 Des 2026 00:00 WIB; LEVEL 22 Des 20:30 WIB;
+# T1 dari data 2 tahun (dulu jendela 80 hari = 57 hari dagang, T1 tidak pernah bisa muncul) 22 Des 20:30 WIB;
 # B1 & EMA4 dengan saringan arah besar 22 Des 20:30 WIB (sinyal lama yang baru muncul karena aturan berubah = riwayat, bukan order); sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
 

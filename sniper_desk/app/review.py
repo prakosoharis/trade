@@ -19,8 +19,9 @@ RULES = [
      'Dicatat sebagai insiden, penyebab diperbaiki, pencegahan ditambahkan'),
     ('R5', 'Lebih dari 10% sinyal live telat (>15 menit) atau tidak jadi order',
      'Periksa jalur sinyal → order'),
-    ('R6', 'Paling banyak 2 perubahan per minggu; aturan strategi tidak diubah sebelum strategi itu punya 30 order nyata',
-     'Supaya pengaruh tiap perubahan bisa diukur'),
+    ('R6', 'Perubahan boleh berapa pun per minggu, asal improvement: lolos uji mesin bot 2015–2026 (untung naik atau risiko turun) '
+           'dan diputar ulang menit per menit sebelum dipasang',
+     'Tiap perubahan dicatat di buku pengembangan (tanggal pasang, hasil uji) supaya pengaruhnya tetap bisa dinilai'),   # diubah Haris 22 Des 2026
 ]
 STATUS = ['usulan', 'disetujui', 'diuji', 'dipasang', 'terbukti', 'dibatalkan', 'ditolak']
 
@@ -117,6 +118,46 @@ def set_status(iid, status, commit=None, hasil=None):
     c.execute('UPDATE improve SET status=?, komit=COALESCE(?, komit), hasil=COALESCE(?, hasil), updated=? WHERE id=?',
               (status, commit, hasil, int(time.time()), iid))
     c.commit()
+
+
+def auto_weekly(now=None):
+    """Senin 07:00 WIB: draf review minggu lalu (Senin-Minggu WIB) dari angka otomatis + kabar Telegram. Tidak menimpa review yang sudah ada;
+    temuan & rekomendasi lengkap tetap ditulis di sesi review bersama Claude (save_review dengan minggu yang sama menggantikan draf ini)."""
+    import calendar
+    from datetime import date, timedelta
+    now = now or time.time()
+    today = date(*time.gmtime(now + 7 * 3600)[:3])                 # tanggal WIB
+    mon = today - timedelta(days=today.weekday() + 7)
+    y, w, _ = mon.isocalendar(); minggu = f'{y}-W{w:02d}'
+    c = db.conn()
+    if c.execute('SELECT 1 FROM reviews WHERE minggu=?', (minggu,)).fetchone():
+        return None
+    dari = calendar.timegm(mon.timetuple()) - 7 * 3600; sampai = dari + 7 * 86400
+    d = compute(dari, sampai)
+    BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+    sun = mon + timedelta(days=6); n = (mon - date(2026, 12, 14)).days // 7 + 1
+    judul = f'Minggu {n} · {mon.day}–{sun.day} {BL[sun.month - 1]} {sun.year}'
+    f1 = lambda v: f'{v:+,.1f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+    temuan = []
+    for k, xs in d['cek'].items():
+        for x in xs:
+            temuan.append(dict(tingkat='merah' if k in ('R1', 'R3') else 'kuning', judul=f'Aturan {k} menyala', isi=x))
+    if d['selesai']:
+        ok = d['biaya_selip'] is None or d['biaya_selip'] <= 3
+        temuan.append(dict(tingkat='hijau' if ok else 'kuning', judul=f'{d["selesai"]} order selesai',
+                           isi=f'Nyata {f1(d["nyata"])} sen vs sinyal {f1(d["sinyal"])} sen; menang {d["menang"]} order'
+                               + (f'; biaya + selip rata-rata {f1(d["biaya_selip"])} sen per trade.' if d['biaya_selip'] is not None else '.')))
+    sh = [x for x in d['saldo_harian'] if dari <= x['t'] < sampai + 86400]
+    if len(sh) >= 2:
+        temuan.append(dict(tingkat='hijau', judul='Saldo', isi=f'{rb(sh[0]["saldo"])} → {rb(sh[-1]["saldo"])} sen ({f1(sh[-1]["saldo"] - sh[0]["saldo"])} sen, termasuk deposit/trade manual).'))
+    ring = (f'Draf otomatis Senin 07:00 WIB. {d["sinyal_live"]} sinyal live, {d["order"]} order, {d["telat"]} telat, {d["tanpa_order"]} tanpa order. '
+            'Temuan & rekomendasi lengkap ditulis di sesi review (kirim "review minggu ini" ke Claude).')
+    save_review(minggu, judul, dari, sampai, temuan, ring)
+    from . import notify
+    merah = [t for t in temuan if t['tingkat'] != 'hijau']
+    notify.send(f'Review {judul} (draf otomatis)\n' + '\n'.join(f'• {t["judul"]}: {t["isi"]}' for t in temuan[:8])
+                + ('\nTidak ada aturan yang menyala.' if not merah else '') + '\nBuka menu Hasil → Review mingguan; bahas dengan Claude: "review minggu ini".')
+    return minggu
 
 
 def page():

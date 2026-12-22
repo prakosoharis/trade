@@ -1,4 +1,4 @@
-# Mata Kedua: penjaga kesehatan tiap menit (A1–A8), laporan pagi, dan rapor Minggu ke Telegram.
+# Mata Kedua: penjaga kesehatan tiap menit (A1–A11), laporan pagi, dan rapor Minggu ke Telegram.
 # Penjaga hanya melapor; tidak pernah mematikan order otomatis.
 import logging
 import socket
@@ -14,13 +14,16 @@ log = logging.getLogger('guard')
 
 NAMES = {'A1': 'EA harga mengirim', 'A2': 'EA order melapor', 'A3': 'MT5 tersambung dan harga emas bergerak',
          'A4': 'Algo Trading menyala', 'A5': 'Sinyal tercatat tepat waktu', 'A6': 'Harga pasar lain masuk akal',
-         'A7': 'EA mengambil order', 'A8': 'Posisi MT5 cocok dengan Jurnal', 'A9': 'Situs, domain, dan sertifikat'}
-GRACE = {'A3': 120, 'A8': 180, 'A9': 900}                    # detik rusak berturut-turut sebelum dikabarkan
+         'A7': 'EA mengambil order', 'A8': 'Posisi MT5 cocok dengan Jurnal', 'A9': 'Situs, domain, dan sertifikat',
+         'A10': 'Jadwal rilis AS terbaru', 'A11': 'Margin akun aman'}
+GRACE = {'A3': 120, 'A8': 180, 'A9': 900, 'A11': 120}                    # detik rusak berturut-turut sebelum dikabarkan
 REMIND = 3600                                     # pengingat tiap 60 menit selama belum pulih
 RANGES = {'XAG_USD': ('Perak', 10, 200), 'EUR_USD': ('Euro', 0.5, 2), 'GBP_USD': ('Pound', 0.5, 2.5),
           'USD_JPY': ('Yen', 50, 300), 'USD_CAD': ('Dolar Kanada', 0.8, 2), 'USD_CHF': ('Franc Swiss', 0.4, 2)}
 LATE_MIN = {'T1': 90}                             # T1 baru bisa dihitung sesudah candle harian tutup + jeda harian
 COST_MAX, DD_MAX, SKIP_MAX = 3.0, 666.0, 0.10     # batas tanda merah rapor (sen per trade, sen, porsi order)
+CAL_MAX_H = 13                                    # A10: jadwal ForexFactory diambil ulang tiap 6 jam; lebih dari 13 jam = gagal 2 kali
+MARGIN_MIN = 300.0                                # A11: level margin (%) di bawah ini dikabarkan; broker margin call di 50%
 
 
 def nf(v, d=1, sign=False):
@@ -94,7 +97,7 @@ def site_check(now):
 
 
 def checks(now):
-    """Hasil A1–A8: ok True (sehat) / False (rusak) / None (tidak dicek), plus keterangan."""
+    """Hasil A1–A11: ok True (sehat) / False (rusak) / None (tidak dicek), plus keterangan."""
     c = db.conn(); op = is_open(now); auto = orders.enabled()
     mt5 = db.kv_get('mt5') or {}; ea = db.kv_get('ea') or {}; spec = ea.get('spec') or {}
     R = {}
@@ -143,6 +146,8 @@ def checks(now):
         R['A6'] = others_ok(c)
 
     R['A9'] = site_check(now)
+    R['A10'] = calendar_ok(now)
+    R['A11'] = margin_ok(ea, ea_alive)
 
     if not ea_alive:
         R['A7'] = (None, 'menunggu EA order (A2)')
@@ -160,6 +165,31 @@ def checks(now):
         n_mt5 = int(ea.get('positions') or 0)
         R['A8'] = (n_db == n_mt5, f'MT5 {n_mt5} posisi, Jurnal {n_db} order terbuka')
     return R
+
+
+def calendar_ok(now):
+    """A10: jadwal rilis AS minggu ini (ForexFactory) berhasil diambil dalam 13 jam terakhir. Tembus level besar & P1 memakainya untuk
+    menghindari rilis besar; tanpa jadwal, bot bisa masuk tepat saat NFP/CPI."""
+    at = db.kv_get('calendar_at'); cal = db.kv_get('calendar') or []
+    if not at:
+        return (False, 'jadwal rilis belum pernah berhasil diambil')
+    a = now - at; hi = [x for x in cal if x.get('impact') == 'High']
+    nxt = min((x['t'] for x in hi if x['t'] * 60 > now), default=None)
+    info = f'diambil {ago(a)} lalu, {len(hi)} rilis bintang 3 minggu ini' + (f', berikutnya {tgl(nxt * 60)} {wib(nxt * 60):%H:%M} WIB' if nxt else '')
+    return (a <= CAL_MAX_H * 3600 and bool(cal), info if a <= CAL_MAX_H * 3600 else f'jadwal rilis BASI: {info}')
+
+
+def margin_ok(ea, alive):
+    """A11: level margin akun (ekuitas / margin terpakai) dari EA SniperOrder 1.02. Tanpa posisi terbuka margin = 0 (aman)."""
+    if not alive:
+        return (None, 'menunggu EA order (A2)')
+    if ea.get('margin_level') is None:
+        return (None, 'EA SniperOrder belum versi 1.02 (belum melaporkan margin)')
+    if not ea.get('margin'):
+        return (True, 'tidak ada posisi terbuka')
+    lv = float(ea['margin_level'])
+    info = f'level margin {nf(lv, 0)}% · ekuitas {nf(ea.get("equity") or 0, 0)} · margin terpakai {nf(ea["margin"], 0)} · {ea.get("positions_all", "?")} posisi di akun'
+    return (lv >= MARGIN_MIN, info if lv >= MARGIN_MIN else f'MARGIN TIPIS (batas {nf(MARGIN_MIN, 0)}%, margin call 50%): {info}')
 
 
 def late_signals(now):
@@ -227,6 +257,13 @@ def _scheduled(now, res):
         db.kv_set('guard_morning', day); notify.send(morning_text(now, res))
     if w.weekday() == 6 and w.hour == 19 and db.kv_get('guard_week') != day:
         db.kv_set('guard_week', day); notify.send(weekly_text(now))
+    if w.weekday() == 0 and w.hour == 7 and db.kv_get('review_auto') != day:      # Senin 07:00 WIB: draf review minggu lalu
+        db.kv_set('review_auto', day)
+        from .review import auto_weekly
+        try:
+            auto_weekly(now)
+        except Exception:
+            log.exception('draf review otomatis gagal')
 
 
 def morning_text(now, res):

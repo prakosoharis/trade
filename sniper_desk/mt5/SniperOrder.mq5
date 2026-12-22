@@ -8,7 +8,7 @@
 //| tombol Algo Trading menyala.                                     |
 //+------------------------------------------------------------------+
 #property copyright   "Sniper XAU Desk"
-#property version     "1.01"
+#property version     "1.02"
 #property description "Order otomatis Sniper XAU Desk (0,01 lot per sinyal)."
 
 #include <Trade/Trade.mqh>
@@ -265,11 +265,13 @@ void OnTimer()
    SymbolSelect(InpSymbol, true);
    string cur = AccountInfoString(ACCOUNT_CURRENCY);
    string body = StringFormat("{\"spec\":{\"symbol\":\"%s\",\"currency\":\"%s\",\"value\":%.5f,\"vol_min\":%.2f,\"hedging\":%s,"
-                              "\"trade_allowed\":%s,\"server\":\"%s\"},\"balance\":%.2f,\"equity\":%.2f,\"positions\":%d}",
+                              "\"trade_allowed\":%s,\"server\":\"%s\"},\"balance\":%.2f,\"equity\":%.2f,\"positions\":%d,"
+                              "\"margin\":%.2f,\"margin_level\":%.1f,\"positions_all\":%d}",
                               InpSymbol, cur, ValuePerDollar(), SymbolInfoDouble(InpSymbol, SYMBOL_VOLUME_MIN),
                               AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING ? "true" : "false",
                               TradeAllowed() ? "true" : "false", AccountInfoString(ACCOUNT_SERVER),
-                              AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY), CountMine());
+                              AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY), CountMine(),
+                              AccountInfoDouble(ACCOUNT_MARGIN), AccountInfoDouble(ACCOUNT_MARGIN_LEVEL), PositionsTotal());   // 1.02: margin untuk Mata Kedua A11
    string out;
    if(!Http("poll", body, out))
       return;

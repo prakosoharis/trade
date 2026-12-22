@@ -1,4 +1,5 @@
 # Pekerja latar: ambil harga, jalankan aturan tiap menit (putar ulang: tiap 15 menit), pantau status kartu, kirim Telegram.
+import bisect
 import logging
 import threading
 import time
@@ -6,7 +7,7 @@ import time
 from .strategies import GUGUR, MULAI
 from . import config, db, guard, kompas, notify, orders, review
 from .engine.core import Ctx, Market
-from .engine.rules import detect, lot_for, track
+from .engine.rules import detect, lot_for, prepare, sim_hold, t1_signals, track
 from .sources import mt5file, oanda, public, replay
 
 log = logging.getLogger('worker')
@@ -29,6 +30,7 @@ class Worker(threading.Thread):
     def __init__(self):
         super().__init__(name='worker')
         self.ctx = None; self.ctx_at = 0; self.public_at = 0; self.last_detect = None; self.xmkt_at = 0; self.btc_at = 0; self.guard_at = 0
+        self.t1_at = 0; self.ff_try = 0
 
     # ---------- harga ----------
     def now(self):
@@ -74,21 +76,25 @@ class Worker(threading.Thread):
             return
         m = Market(rows, self.ctx)
         silver = [(r['t'], r['h'], r['l']) for r in db.candles('XAG_USD', 'H1', now - 80 * 1440, now)]
-        sigs = [s for s in detect(m, silver) if s['kind'] not in GUGUR]   # strategi gugur tidak dicari lagi
+        sigs = [(m, s) for s in detect(m, silver) if s['kind'] not in GUGUR | {'T1'}]   # strategi gugur tidak dicari lagi
+        if time.time() - self.t1_at >= 900:                  # T1 butuh 56 hari sebelum masuk + posisi bisa berbulan-bulan: data 2 tahun tiap 15 menit
+            self.t1_at = time.time()
+            m1 = Market(db.candles('XAU', 'M1', now - 730 * 1440, now), self.ctx, light=True)
+            sigs += [(m1, s) for s in prepare(m1, t1_signals(m1))]
         started = db.kv_get('started_at')
         if started is None:
             started = now; db.kv_set('started_at', now)
         modal = float(db.setting('modal', config.MODAL))
         prefix = '[REPLAY] ' if config.MODE == 'replay' else ''
         c = db.conn()
-        for s in sigs:
+        for mm, s in sigs:
             if s['t_entry'] > now:
                 continue
             key = f'{s["kind"]}|{s["side"]}|{s["t_entry"]}'
             row = c.execute('SELECT * FROM signals WHERE key=?', (key,)).fetchone()
             if row and row['status'] != 'aktif':
                 continue
-            res = track(m, s, now)
+            res = track(mm, s, now)
             if row is None:
                 lot, pct, warn = lot_for(s['cls'], s['s'], modal)
                 fresh = s['t_entry'] >= max(started, MULAI.get(s['kind'], 0))   # strategi baru: sinyal sebelum mulai live = riwayat
@@ -103,21 +109,42 @@ class Worker(threading.Thread):
                            src, 0 if fresh else 1, int(time.time())))
                 c.commit()
                 if fresh:
-                    orders.create(s, c.execute('SELECT id FROM signals WHERE key=?', (key,)).fetchone()['id'], now, m, res['status'])
+                    orders.create(s, c.execute('SELECT id FROM signals WHERE key=?', (key,)).fetchone()['id'], now, mm, res['status'])
                 if fresh and notify.allowed(s['cls']) and not notify.quiet_now(now):
                     notify.send(notify.card_text(dict(s, tp=s['tp_px'], why=why), prefix))
                     c.execute('UPDATE signals SET notified=1 WHERE key=?', (key,)); c.commit()
             else:
-                if res['status'] == 'aktif':
-                    c.execute('UPDATE signals SET float_r=? WHERE key=?', (res['r'], key))
-                else:
-                    c.execute('UPDATE signals SET status=?, exit_t=?, exit_px=?, r=?, float_r=NULL WHERE key=?',
-                              (res['status'], res['exit_t'], res['exit_px'], res['r'], key))
-                    orders.signal_done(key, res['status'])
-                    if row['source'] != 'riwayat' and notify.allowed(row['cls']):
-                        notify.send(notify.status_text(dict(row) | res, prefix))
-                c.commit()
+                self.update(c, row, res, prefix)
+        self.orphans(c, m, {f'{s["kind"]}|{s["side"]}|{s["t_entry"]}' for mm, s in sigs}, now, prefix)
         self.save_state(m, now)
+
+    def update(self, c, row, res, prefix):
+        key = row['key']
+        if res['status'] == 'aktif':
+            c.execute('UPDATE signals SET float_r=? WHERE key=?', (res['r'], key))
+        else:
+            c.execute('UPDATE signals SET status=?, exit_t=?, exit_px=?, r=?, float_r=NULL WHERE key=?',
+                      (res['status'], res['exit_t'], res['exit_px'], res['r'], key))
+            orders.signal_done(key, res['status'])
+            if row['source'] != 'riwayat' and notify.allowed(row['cls']):
+                notify.send(notify.status_text(dict(row) | res, prefix))
+        c.commit()
+
+    def orphans(self, c, m, keys, now, prefix):
+        """Sinyal aktif yang tidak lagi muncul di detect (aturan berubah, mis. saringan arah besar 22 Des 2026, atau strategi dihentikan):
+        hasilnya tetap dihitung dari isi kartunya (harga masuk, SL, TP, jam tutup) dengan simulasi yang sama. T1 & MA butuh rantai aturannya sendiri."""
+        for row in c.execute("SELECT * FROM signals WHERE status='aktif' AND source!='riwayat' AND kind NOT IN ('T1','MA')").fetchall():
+            if row['key'] in keys or not row['sl_dist']:
+                continue
+            e = bisect.bisect_left(m.T, row['t_entry'])
+            if e >= m.N or m.T[e] != row['t_entry']:
+                continue
+            tpm = (row['tp'] - row['entry']) * row['side'] / row['sl_dist'] if row['tp'] else None
+            if row['kind'] == 'EMA4':
+                res = sim_hold(m, e, row['side'], row['entry'], row['sl_dist'], tpm)
+            else:
+                res = m.sim(e, row['side'], row['entry'], row['sl_dist'], row['t_end'] or m.T[e] + 1440, tpm, now=now)
+            self.update(c, row, res, prefix)
 
     def save_state(self, m, now):
         """Ringkasan untuk Beranda: harga, lampu, dorongan 4 jam, ruang gerak, kelas scalp, atap/lantai aktif."""
@@ -161,6 +188,12 @@ class Worker(threading.Thread):
             try:
                 if time.time() - self.public_at > 6 * 3600:
                     self.public_at = time.time(); public.refresh_all(); self.ctx = None
+                elif time.time() - (db.kv_get('calendar_at') or 0) > 7 * 3600 and time.time() - self.ff_try > 1800:
+                    self.ff_try = time.time()                 # jadwal rilis gagal diambil: coba lagi tiap 30 menit (Tembus level besar & P1 butuh)
+                    try:
+                        public.ff_week(); self.ctx = None
+                    except Exception as e:
+                        log.warning('gagal ambil jadwal rilis: %s', e)
                 if config.MODE in ('oanda', 'mt5'):
                     if config.MODE == 'oanda':
                         self.fetch_oanda()

@@ -123,6 +123,7 @@ def poll(body):
     ok = spec_ok(spec)
     prev = db.kv_get('ea') or {}
     db.kv_set('ea', dict(spec=spec, ok=ok, balance=body.get('balance'), equity=body.get('equity'), positions=body.get('positions'),
+                         margin=body.get('margin'), margin_level=body.get('margin_level'), positions_all=body.get('positions_all'),
                          seen=int(time.time())))
     if spec and not ok and prev.get('ok', True):
         notify.send(f'Order otomatis DITAHAN: 0,01 lot {spec.get("symbol")} bernilai {spec.get("value")} {spec.get("currency")} '

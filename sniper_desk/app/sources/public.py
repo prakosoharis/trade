@@ -137,6 +137,7 @@ def ff_week():
             rows.append((t, 'HI', title))
     _put_events(rows)
     db.kv_set('calendar', cal)
+    db.kv_set('calendar_at', int(datetime.now().timestamp()))   # dipantau Mata Kedua A10
     return cal
 
 

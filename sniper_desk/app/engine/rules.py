@@ -135,20 +135,7 @@ def detect(m, silver=None):
         tend = T[e] + (x['dn'] * 1440 + 8 * 60 - m.NYT[e])
         S.append(dict(kind='B1', side=1, e=e, t_signal=T[e], s=0.5 * a, tp=None, tend=tend,
                       why=f'beli di awal hari dagang (06:05 WIB); gerak harian rata-rata {px(a)}'))
-    # T1: tutup harian di atas tutup tertinggi 55 hari (swing)
-    k = 56
-    while k < len(m.days):
-        x = m.days[k]
-        if x['z'] < m.N - 1 and x['c'] > max(m.days[q]['c'] for q in range(k - 55, k)):
-            a20 = m.atr_day(k + 1, 20)
-            S.append(dict(kind='T1', side=1, e=x['z'], t_signal=T[x['z']] + 1, s=2 * a20, tp=None, tend=None, day_k=k, entry_px=x['c'],
-                          why=f'tutup harian {px(x["c"])} di atas tutup tertinggi 55 hari'))
-            r = sim_t1(m, k)
-            if r['status'] == 'aktif':
-                break
-            k = r['day_exit'] + 1
-        else:
-            k += 1
+    S.extend(t1_signals(m))
     # SMT: emas cetak puncak/lembah baru, perak tidak (perak = candle H1 di +-1 jam)
     if silver:
         sm = {t: (h, l) for t, h, l in silver}
@@ -306,10 +293,34 @@ def detect(m, silver=None):
         S.append(dict(kind='MA', side=want[q], e=e, t_signal=T[e], s=2 * a20, tp=None, tend=None, kq=q,
                       why=f'candle 15 menit {wib_s(M15[q]["t"], "%H:%M")} WIB: MA 20 pindah ke {"atas" if want[q] > 0 else "bawah"} MA 60'))
     S.extend(level_signals(m, B4))
+    return prepare(m, S)
+
+
+def prepare(m, S):
+    """Lengkapi sinyal: harga & menit masuk, kelas risiko, isi kartu."""
     for s in S:
-        s['entry'] = s.get('entry_px', O[s['e']])
-        s['t_entry'] = T[s['e']] + (1 if s['kind'] == 'T1' else 0)
+        s['entry'] = s.get('entry_px', m.O[s['e']])
+        s['t_entry'] = m.T[s['e']] + (1 if s['kind'] == 'T1' else 0)
         classify(m, s)
+    return S
+
+
+def t1_signals(m):
+    """T1: tutup harian di atas tutup tertinggi 55 hari (swing). Cukup candle harian, jadi pekerja live menjalankannya di data 2 tahun
+    (Market light): posisi T1 bisa berjalan berbulan-bulan (terlama 201 hari di 2015-2026) dan tetap terpantau sampai aturan keluarnya."""
+    S = []; k = 56; T = m.T
+    while k < len(m.days):
+        x = m.days[k]
+        if x['z'] < m.N - 1 and x['c'] > max(m.days[q]['c'] for q in range(k - 55, k)):
+            a20 = m.atr_day(k + 1, 20)
+            S.append(dict(kind='T1', side=1, e=x['z'], t_signal=T[x['z']] + 1, s=2 * a20, tp=None, tend=None, day_k=k, entry_px=x['c'],
+                          why=f'tutup harian {px(x["c"])} di atas tutup tertinggi 55 hari'))
+            r = sim_t1(m, k)
+            if r['status'] == 'aktif':
+                break
+            k = r['day_exit'] + 1
+        else:
+            k += 1
     return S
 
 
