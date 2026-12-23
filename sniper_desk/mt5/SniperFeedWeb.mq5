@@ -6,7 +6,7 @@
 //| "Allow WebRequest for listed URL" dan tambahkan alamat server.   |
 //+------------------------------------------------------------------+
 #property copyright   "Sniper XAU Desk"
-#property version     "1.11"
+#property version     "1.12"
 #property description "Pengirim harga untuk Sniper XAU Desk. Tidak pernah menempatkan order."
 
 input string InpUrl      = "https://trade.deluwang.my.id/api/feed"; // alamat penerima di server
@@ -97,12 +97,20 @@ void OnDeinit(const int reason)
 void OnTimer()
   {
    if(Names[0] == "" && SymbolSelect(InpGold, true))
+     {
       Names[0] = InpGold;
-   for(int i = 0; i < ArraySize(Bases); i++)
+      Comment("");
+     }
+   // emas hanya dari simbol akun bot (InpGold), tidak dicari ke simbol mirip: MT5 yang login ke akun/broker lain
+   // (mis. XAUUSDc) tidak boleh menimpa harga bot di server
+   if(Names[0] == "")
+     {
+      Comment("SniperFeedWeb: simbol ", InpGold, " tidak ada di akun ini (MT5 login ke akun lain?). Harga TIDAK dikirim.");
+      return;
+     }
+   for(int i = 1; i < ArraySize(Bases); i++)
       if(Names[i] == "")
          Names[i] = FindSymbol(Bases[i]);
-   if(Names[0] == "")
-      return;
    long off = ServerOffset();
    // riwayat sekali saat mulai, dipotong 5000 candle per kiriman
    if(!HistDone)
