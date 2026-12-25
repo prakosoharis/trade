@@ -268,7 +268,7 @@ function healthCard(g){const t=g.checked?new Date(g.checked*1000+25200000).toISO
   const lamp=o=>o===true?'<span class="pill pos">sehat</span>':o===false?'<span class="pill neg">rusak</span>':'<span class="pill muted">tidak dicek</span>';
   return `<div class="card"><div class="lbl">Kesehatan sistem (Mata Kedua)</div>
   <table>${(g.items||[]).map(i=>`<tr><td><b>${esc(i.key)}</b> ${esc(i.name)}<div class="note" style="margin-top:2px">${esc(i.detail)}</div></td><td class="r">${lamp(i.ok)}</td></tr>`).join('')}</table>
-  <div class="note">${t?'Dicek tiap menit, terakhir '+t+' WIB.':'Belum dicek: penjaga berjalan tiap menit di mode MT5.'} Kerusakan dikabarkan ke Telegram (tetap dikirim di jam tenang), diulang tiap 60 menit sampai pulih. Laporan pagi 06:30 WIB tiap hari pasar, rapor Minggu 19:00 WIB.</div>
+  <div class="note">${t?'Dicek tiap menit, terakhir '+t+' WIB.':'Belum dicek: penjaga berjalan tiap menit di mode MT5.'} Kerusakan dikabarkan ke Telegram (tetap dikirim di jam tenang), diulang tiap 60 menit sampai pulih. Laporan pagi 06:30 WIB tiap hari pasar, rapor Sabtu 07:00 WIB.</div>
   <div style="margin-top:8px"><button class="btn" onclick="guardReport(this)">Kirim rapor sekarang</button> <span id="grres" class="note"></span></div></div>`;}
 async function guardReport(b){b.disabled=true;$('#grres').textContent='mengirim…';const d=await api('/api/guard/report',{method:'POST'});$('#grres').textContent=d.ok?'terkirim, cek Telegram Anda':'gagal terkirim, coba lagi sebentar';b.disabled=false;}
 function autoCard(s){const e=s.ea,sp=(e&&e.spec)||{},ago=e?Math.round(Date.now()/1000-e.seen):null;

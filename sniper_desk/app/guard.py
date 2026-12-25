@@ -1,4 +1,4 @@
-# Mata Kedua: penjaga kesehatan tiap menit (A1–A11), laporan pagi, dan rapor Minggu ke Telegram.
+# Mata Kedua: penjaga kesehatan tiap menit (A1–A11), laporan pagi, dan rapor Sabtu ke Telegram.
 # Penjaga hanya melapor; tidak pernah mematikan order otomatis.
 import logging
 import socket
@@ -255,9 +255,9 @@ def _scheduled(now, res):
     w = wib(now); day = w.strftime('%Y-%m-%d')
     if w.hour == 6 and w.minute >= 30 and market_open(now) and db.kv_get('guard_morning') != day:
         db.kv_set('guard_morning', day); notify.send(morning_text(now, res))
-    if w.weekday() == 6 and w.hour == 19 and db.kv_get('guard_week') != day:
+    if w.weekday() == 5 and w.hour == 7 and db.kv_get('guard_week') != day:      # Sabtu 07:00 WIB: pasar sudah tutup
         db.kv_set('guard_week', day); notify.send(weekly_text(now))
-    if w.weekday() == 0 and w.hour == 7 and db.kv_get('review_auto') != day:      # Senin 07:00 WIB: draf review minggu lalu
+    if w.weekday() == 5 and w.hour == 7 and db.kv_get('review_auto') != day:      # Sabtu 07:00 WIB: draf review minggu ini
         db.kv_set('review_auto', day)
         from .review import auto_weekly
         try:

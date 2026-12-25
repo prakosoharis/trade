@@ -431,7 +431,7 @@ async function viewAkun(){const [s,g]=await Promise.all([api('/api/settings'),ap
    <span class="note">${t?'Dicek tiap menit, terakhir '+t+' WIB. ':''}Kerusakan dikabarkan ke Telegram (juga di jam tenang), diulang tiap 60 menit sampai pulih.</span>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="guardReport(this)">Kirim rapor sekarang</button><span id="grres" class="note" style="align-self:center"></span></div></div>`;
   const tg=`<div class="card stack" style="gap:8px"><div class="row"><span class="h">Telegram</span>${s.telegram?'<span class="pill p-up">terhubung</span>':'<span class="pill p-down">belum diatur</span>'}</div>
-   <span class="note">Kabar order, peringatan, laporan pagi 06:30, kompas sesi 3× sehari, rapor Minggu 19:00. Perintah: /status /posisi /kompas /rapor /off /on /tutupsemua.</span>
+   <span class="note">Kabar order, peringatan, laporan pagi 06:30, kompas sesi 3× sehari, rapor Sabtu 07:00. Perintah: /status /posisi /kompas /rapor /off /on /tutupsemua.</span>
    ${s.telegram?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="tgTest(this)">Kirim pesan tes</button><span id="tgres" class="note" style="align-self:center"></span></div>':''}</div>`;
   const pengaturan=`<details class="card"><summary class="row"><span class="h">Pengaturan sinyal</span>${ic('chev',16)}</summary>
    <label class="f">Modal (USD, untuk hitung lot di kartu sinyal)</label><input id="smodal" type="number" value="${esc(s.modal)}">
@@ -480,7 +480,7 @@ async function viewReview(){const d=await api('/api/review');const live=d.live||
   const buku=(d.buku||[]);const by={};buku.forEach(u=>{(by[u.status]=by[u.status]||[]).push(u)});
   const ringk=(d.status||[]).filter(s=>by[s]).map(s=>`<span class="pill ${STC[s]}">${s} ${by[s].length}</span>`).join(' ');
   return `<div class="stack"><div><a href="#hasil" class="lbl" style="font-weight:600">‹ Hasil</a><h1>Review mingguan</h1><div class="lbl">Temuan, rekomendasi, dan riwayat pengembangan bot</div></div>
-   <div class="cols"><div class="stack">${revs.length?reviewCard(revs[0],true)+revs.slice(1).map(r=>reviewCard(r,false)).join(''):'<div class="card note">Belum ada review. Kirim "review minggu ini" ke Claude setiap Senin pagi.</div>'}
+   <div class="cols"><div class="stack">${revs.length?reviewCard(revs[0],true)+revs.slice(1).map(r=>reviewCard(r,false)).join(''):'<div class="card note">Belum ada review. Kirim "review minggu ini" ke Claude setiap Sabtu.</div>'}
      <div class="card stack" style="gap:10px"><span class="h">7 hari terakhir (otomatis)</span>${angkaReview(live)}</div></div>
    <div class="stack">${rules}<div class="card stack" style="gap:10px"><div class="row"><span class="h">Buku pengembangan</span><span class="lbl">${buku.length} catatan</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${ringk}</div>
      ${buku.map(usulanItem).join('')||'<div class="note">Belum ada catatan.</div>'}</div></div></div></div>`;}

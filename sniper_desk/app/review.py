@@ -121,13 +121,14 @@ def set_status(iid, status, commit=None, hasil=None):
 
 
 def auto_weekly(now=None):
-    """Senin 07:00 WIB: draf review minggu lalu (Senin-Minggu WIB) dari angka otomatis + kabar Telegram. Tidak menimpa review yang sudah ada;
+    """Sabtu 07:00 WIB: draf review minggu ini (Senin-Minggu WIB; dipanggil Senin-Jumat = minggu lalu) dari angka otomatis + kabar Telegram.
+    Tidak menimpa review yang sudah ada;
     temuan & rekomendasi lengkap tetap ditulis di sesi review bersama Claude (save_review dengan minggu yang sama menggantikan draf ini)."""
     import calendar
     from datetime import date, timedelta
     now = now or time.time()
     today = date(*time.gmtime(now + 7 * 3600)[:3])                 # tanggal WIB
-    mon = today - timedelta(days=today.weekday() + 7)
+    mon = today - timedelta(days=today.weekday() + (0 if today.weekday() >= 5 else 7))   # Sabtu/Minggu: minggu berjalan
     y, w, _ = mon.isocalendar(); minggu = f'{y}-W{w:02d}'
     c = db.conn()
     if c.execute('SELECT 1 FROM reviews WHERE minggu=?', (minggu,)).fetchone():
@@ -150,7 +151,7 @@ def auto_weekly(now=None):
     sh = [x for x in d['saldo_harian'] if dari <= x['t'] < sampai + 86400]
     if len(sh) >= 2:
         temuan.append(dict(tingkat='hijau', judul='Saldo', isi=f'{rb(sh[0]["saldo"])} → {rb(sh[-1]["saldo"])} sen ({f1(sh[-1]["saldo"] - sh[0]["saldo"])} sen, termasuk deposit/trade manual).'))
-    ring = (f'Draf otomatis Senin 07:00 WIB. {d["sinyal_live"]} sinyal live, {d["order"]} order, {d["telat"]} telat, {d["tanpa_order"]} tanpa order. '
+    ring = (f'Draf otomatis Sabtu 07:00 WIB. {d["sinyal_live"]} sinyal live, {d["order"]} order, {d["telat"]} telat, {d["tanpa_order"]} tanpa order. '
             'Temuan & rekomendasi lengkap ditulis di sesi review (kirim "review minggu ini" ke Claude).')
     save_review(minggu, judul, dari, sampai, temuan, ring)
     from . import notify
