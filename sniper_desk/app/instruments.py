@@ -4,7 +4,7 @@
 from . import db
 
 CATS = ['Komoditas', 'Kripto', 'Indeks', 'Saham', 'ETF']   # urutan kelompok di tampilan
-STAGES = ['Data harga 2 tahun', 'Backtest strategi', 'Lolos uji (untung 2024–25 dan 2026, di atas acak)', 'Live di aplikasi']
+STAGES = ['Data harga 2 tahun', 'Backtest strategi', 'Lolos uji (untung 2024–2025 dan 2026, di atas acak)', 'Live di aplikasi']
 
 INSTRUMENTS = [
     dict(id='XAU', cat='Komoditas', name='Emas', code='XAUUSD', status='LIVE', stage=4, symbol='GOLDi',

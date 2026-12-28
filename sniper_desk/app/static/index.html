@@ -331,7 +331,7 @@ async function viewHasil(){const x=curInst();if(x.status!=='LIVE')return stageCa
 
 // ---------- STRATEGI ----------
 let STRAT=null,ARF='semua';
-function uji12(u){return u?`<span class="lbl">Uji 12 tahun: <b style="color:var(--ink)">${nm(u.n,0)} trade</b> · <b class="${cl(u.total)}">${sen(u.total,0)}</b> · untung ${u.thn} dari ${u.thn_n} tahun · 2015–23 <b class="${cl(u.awal)}">${sen(u.awal,0)}</b> · 2024–26 <b class="${cl(u.akhir)}">${sen(u.akhir,0)}</b></span>`:'';}
+function uji12(u){return u?`<span class="lbl">Uji 12 tahun: <b style="color:var(--ink)">${nm(u.n,0)} trade</b> · <b class="${cl(u.total)}">${sen(u.total,0)}</b> · untung ${u.thn} dari ${u.thn_n} tahun · 2015–2023 <b class="${cl(u.awal)}">${sen(u.awal,0)}</b> · 2024–2026 <b class="${cl(u.akhir)}">${sen(u.akhir,0)}</b></span>`:'';}
 async function getStrat(){STRAT=await api('/api/strategies');return STRAT;}
 async function viewStrategi(){const x=curInst();if(x.status!=='LIVE'&&x.riset)return strategiRiset(x);if(x.status!=='LIVE')return stageCard(x);
   const r=route();if(r[1]==='lab')return viewLab();if(r[1])return viewStratDetail(decodeURIComponent(r[1]));
@@ -473,7 +473,7 @@ function renderBt(d){const S=d.sen,a=S?S.all:d.all||{},u=S?' sen':'',f=v=>S?sen(
    ${d.baseline?`<span class="note">Pembanding: masuk acak di jam dan arah yang sama rata-rata ${sg(d.baseline.avg)} per $20.</span>`:''}${d.smt_note?`<span class="note">${esc(d.smt_note)}</span>`:''}</div>
    <div class="card stack" style="gap:8px"><span class="h">Per strategi</span><div class="scroll"><table class="tbl"><tr><th>Strategi</th><th class="r">Trade</th><th class="r">Menang</th><th class="r">Hasil</th><th class="r">Turun terdalam</th></tr>
     ${URUT.filter(k=>per&&per[k]).map(k=>`<tr><td><a href="#strategi/${encodeURIComponent(k)}" class="up">${esc(nama(k))}</a></td><td class="r">${nm(per[k].n,0)}</td><td class="r">${nm(per[k].win)}%</td><td class="r ${cl(per[k].total)}">${f(per[k].total)}</td><td class="r">${nm(per[k].dd)}${u}</td></tr>`).join('')}</table></div></div>
-   <div class="card stack" style="gap:8px"><span class="h">2024–25 vs 2026</span><span class="note">Lolos bila positif di kedua periode dan di atas masuk acak (per $20 risiko).</span><div class="scroll"><table class="tbl"><tr><th>Periode</th><th class="r">Trade</th><th class="r">Hasil per $20</th></tr>${Object.entries(d.period||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${nm(v.n,0)}</td><td class="r ${cl(v.total)}">${sg(v.total)}</td></tr>`).join('')}</table></div></div>
+   <div class="card stack" style="gap:8px"><span class="h">2024–2025 vs 2026</span><span class="note">Lolos bila positif di kedua periode dan di atas masuk acak (per $20 risiko).</span><div class="scroll"><table class="tbl"><tr><th>Periode</th><th class="r">Trade</th><th class="r">Hasil per $20</th></tr>${Object.entries(d.period||{}).map(([k,v])=>`<tr><td>${esc(k.replace(/^(\d{4})-(\d{2})$/,"$1–20$2"))}</td><td class="r">${nm(v.n,0)}</td><td class="r ${cl(v.total)}">${sg(v.total)}</td></tr>`).join('')}</table></div></div>
    <div class="card stack" style="gap:8px"><span class="h">Trade</span><div id="trf"></div><div id="trs" class="note"></div><div id="trt"></div></div>`;
   TF={id:d.id,kind:'',cls:'',side:'',status:'',year:'',page:0};loadTrades();}
 const EXN={SL:'kena SL',TP:'kena TP',waktu:'waktu habis',keluar:'aturan keluar'};
