@@ -9,17 +9,35 @@ STAGES = ['Data harga 2 tahun', 'Backtest strategi', 'Lolos uji (untung 2024–2
 INSTRUMENTS = [
     dict(id='XAU', cat='Komoditas', name='Emas', code='XAUUSD', status='LIVE', stage=4, symbol='GOLDi',
          note='13 strategi aktif (diuji 2015–2026); order otomatis 0,01 lot di akun cent E-Global.'),
-    dict(id='BTC', cat='Kripto', name='Bitcoin', code='BTCUSD', status='RISET', stage=0,
-         note='Calon strategi: P1 · PDH breakout, T1 · Turtle breakout 55/20, Pola ganda. B1 dan SMT tidak cocok (khas emas).',
-         next='Haris: ekspor data BTC M1 sejak 2024.01.01 dari MT5 (Ctrl+U → Bars → Export Bars), taruh di Documents/trade/data_btc/.'),
+    dict(id='BTC', cat='Kripto', name='Bitcoin', code='BTCUSDT', status='RISET', stage=3,
+         note='Diuji 28 Des 2026 di Binance futures USDT-M (data resmi per menit Jan 2020–Des 2026, fee order pasar 0,05% sekali jalan + funding). '
+              'Dari 12 strategi bot, hanya Tren EMA 4 jam yang lolos (tipis): +$82 per 0,001 BTC dalam 7 tahun, untung 5 dari 7 tahun. '
+              'Strategi yang sering trade rugi karena fee. Hasil bulanan hampir tidak ikut bot emas (kemiripan +0,07), jadi bagus untuk menyebar risiko.',
+         next='Sambungan order ke Binance belum dibangun: menunggu strategi bitcoin kedua lolos atau keputusan Haris. Binance tidak berizin OJK.',
+         periode='7 tahun', satuan='usd', biaya='fee 0,05% + funding', ukuran='per 0,001 BTC', min_thn=5,
+         riset=[
+             {"kind": "EMA4", "n": 286, "menang": 48, "sen": 82, "thn": "5/7", "tanpa10": 10, "x2": 66, "lolos": True},
+             {"kind": "T1", "n": 26, "menang": 50, "sen": 53, "thn": "4/7", "tanpa10": -43, "x2": 52, "lolos": False},
+             {"kind": "LEVEL", "n": 951, "menang": 24, "sen": 22, "thn": "6/7", "tanpa10": -32, "x2": -29, "lolos": False},
+             {"kind": "P1", "n": 743, "menang": 41, "sen": -23, "thn": "3/7", "tanpa10": -74, "x2": -63, "lolos": False},
+             {"kind": "TAPS", "n": 1287, "menang": 47, "sen": -51, "thn": "3/7", "tanpa10": -105, "x2": -118, "lolos": False},
+             {"kind": "B1", "n": 1376, "menang": 44, "sen": -63, "thn": "2/7", "tanpa10": -103, "x2": -137, "lolos": False},
+             {"kind": "POLA GANDA", "n": 1754, "menang": 37, "sen": -86, "thn": "0/7", "tanpa10": -125, "x2": -180, "lolos": False},
+             {"kind": "ASIA", "n": 2462, "menang": 37, "sen": -97, "thn": "0/7", "tanpa10": -143, "x2": -224, "lolos": False},
+             {"kind": "H4", "n": 2489, "menang": 35, "sen": -102, "thn": "2/7", "tanpa10": -163, "x2": -231, "lolos": False},
+             {"kind": "PAGI7", "n": 1933, "menang": 43, "sen": -122, "thn": "0/7", "tanpa10": -183, "x2": -222, "lolos": False},
+             {"kind": "MA", "n": 4903, "menang": 30, "sen": -193, "thn": "1/7", "tanpa10": -276, "x2": -444, "lolos": False},
+             {"kind": "NAKED", "n": 3401, "menang": 38, "sen": -195, "thn": "1/7", "tanpa10": -253, "x2": -374, "lolos": False}]),
     dict(id='XAG', cat='Komoditas', name='Perak', code='XAGUSD', status='GUGUR', stage=2,
          note='Diuji 28 Des 2026: 13 strategi bot di data perak per menit Jan 2015–Nov 2026 (mesin yang sama dengan emas). '
               'Tanpa biaya untung +23.299 sen per 0,01 lot, tetapi dengan spread $0,03 per ons rugi −16.558 sen; '
               'spread $0,01 pun 0 dari 13 strategi lolos syarat. Biaya perak relatif ±10× emas. '
               'Saat bot emas rugi, perak ikut rugi di 78% bulan, jadi tidak menyebar risiko. Tidak dijalankan bot.',
          chart='XAG_USD',      # candle H1 dari EA harga (sejak Agu 2026), hanya untuk tampilan
+         periode='12 tahun', satuan='sen', biaya='spread $0,03', ukuran='per 0,01 lot', min_thn=8,
          # hasil uji per strategi (mesin_uji/out/uji_perak_*.txt): sen per 0,01 lot dengan spread $0,03/ons, tahun untung, tanpa 10 trade
          # terbaik, hasil tanpa biaya, dan spread impas ($/ons). Syarat lolos sama dengan emas: untung >= 8/12 tahun, tanpa 10 terbaik, biaya x2.
+         # Bitcoin: $ per 0,001 BTC, x2 = hasil bila fee dua kali lipat, lolos = memenuhi semua syarat.
          riset=[
              {"kind": "T1", "n": 31, "menang": 32, "sen": 1578, "tanpa_biaya": 1624, "thn": "5/11", "tanpa10": -1082, "impas": 1.048},
              {"kind": "PAGI7", "n": 2537, "menang": 41, "sen": 1095, "tanpa_biaya": 4901, "thn": "4/12", "tanpa10": -3327, "impas": 0.039},
