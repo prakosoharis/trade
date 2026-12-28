@@ -154,6 +154,23 @@ MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100,
 # T1 dari data 2 tahun (dulu jendela 80 hari = 57 hari dagang, T1 tidak pernah bisa muncul) 22 Des 20:30 WIB;
 # B1 & EMA4 dengan saringan arah besar 22 Des 20:30 WIB (sinyal lama yang baru muncul karena aturan berubah = riwayat, bukan order); sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
+# Uji 12 tahun per strategi (mesin bot terbaru di laptop, emas per menit Mar 2015-18 Des 2026, jam rilis diperbaiki; 29 Des 2026,
+# mesin_uji/scripts/bot12_kartu.py). Sen per 0,01 lot apa adanya: total, 2015-2023 (awal), 2024-2026 (akhir), tahun untung, turun terdalam.
+UJI12 = {
+    'B1': dict(n=1830, total=2039, awal=-51, akhir=2091, thn=7, thn_n=12, dd=349),
+    'POLA GANDA': dict(n=1963, total=1866, awal=-96, akhir=1962, thn=7, thn_n=12, dd=390),
+    'P1': dict(n=1015, total=1968, awal=151, akhir=1818, thn=9, thn_n=12, dd=381),
+    'T1': dict(n=30, total=2210, awal=425, akhir=1785, thn=9, thn_n=12, dd=195),
+    'ASIA': dict(n=3021, total=2638, awal=502, akhir=2135, thn=11, thn_n=12, dd=594),
+    'PAGI7': dict(n=2562, total=2950, awal=7, akhir=2943, thn=7, thn_n=12, dd=442),
+    'H4': dict(n=3035, total=2814, awal=200, akhir=2614, thn=8, thn_n=12, dd=549),
+    'NAKED': dict(n=4249, total=2275, awal=178, akhir=2098, thn=7, thn_n=12, dd=570),
+    'TAPS': dict(n=1469, total=2049, awal=506, akhir=1543, thn=9, thn_n=12, dd=414),
+    'EMA4': dict(n=431, total=1862, awal=109, akhir=1753, thn=8, thn_n=12, dd=1003),
+    'MA': dict(n=5420, total=3972, awal=35, akhir=3937, thn=8, thn_n=12, dd=662),
+    'GAP': dict(n=545, total=1522, awal=7, akhir=1515, thn=8, thn_n=12, dd=396),
+    'LEVEL': dict(n=1463, total=1815, awal=570, akhir=1245, thn=9, thn_n=12, dd=222),
+}
 
 
 def label(kind):
