@@ -93,8 +93,13 @@ def _put_events(rows):
     db.conn().commit()
 
 
+# Kalender MT5 (kalender_US.csv, s/d 19 Nov 2026) mencatat rilis AS 60 menit lebih lambat dari jam resmi New York (klaim 09:30, ADP 09:15,
+# ISM/JOLTS/CB 11:00, lelang 14:00 ...), kecuali judul di bawah ini yang jamnya sudah benar (dicek terhadap jam resmi & lonjakan harga 1 menit).
+MT5_JAM_BENAR = {'Nonfarm Payrolls', 'CPI', 'GDP q/q', 'Existing Home Sales', 'Fed Interest Rate Decision'}
+
+
 def events_from_files():
-    rows = []
+    rows = []; salah = set()
     for path in config.EVENT_FILES:
         try:
             if path.endswith('konsensus_ff_US.csv'):
@@ -111,9 +116,17 @@ def events_from_files():
                     if p[2] == 'fed-interest-rate-decision' and p[0] >= '2023':
                         rows.append((t, 'FOMC', 'Keputusan Fed'))
                     if p[5] == '3' and p[0][11:16] != '00:00':       # semua rilis AS bintang 3 (jam UTC), untuk Tembus level besar
-                        rows.append((t, 'HI', p[3]))
+                        if p[3] in MT5_JAM_BENAR:
+                            rows.append((t, 'HI', p[3]))
+                        else:
+                            salah.add(t); rows.append((t - 60, 'HI', p[3]))
         except OSError:
             continue
+    benar = {t for t, code, _ in rows if code == 'HI'}
+    hapus = [(t,) for t in salah - benar]                      # baris lama di jam yang salah (sebelum perbaikan 28 Des 2026)
+    if hapus:
+        db.conn().executemany("DELETE FROM events WHERE code='HI' AND t=?", hapus)
+    rows.sort(key=lambda r: r[2] in MT5_JAM_BENAR)            # menit yang sama: judul utama (NFP, CPI, ...) yang tersimpan
     _put_events(rows)
     return len(rows)
 
