@@ -201,6 +201,27 @@ def candles(tf: int = 60, n: int = 200, inst: str = 'XAU'):
     return dict(bars=bars, signals=[sig_dict(r) for r in sigs], levels=st.get('levels', []))
 
 
+@app.get('/api/candles/trade')
+def candles_trade(t0: int, t1: int):
+    """Candle emas di sekitar satu trade (menit UTC masuk & keluar) untuk chart contoh di halaman strategi: ukuran candle dipilih
+    supaya tampil sekitar 40-120 candle, ditambah sedikit candle sebelum masuk dan sesudah keluar."""
+    span = max(t1 - t0, 30)
+    tf = next((x for x in (1, 5, 15, 30, 60, 240, 1440) if span / x <= 90), 1440)
+    pad = max(10 * tf, span // 6)
+    rows = db.candles('XAU', 'M1', t0 - pad, t1 + pad)
+    out = {}
+    for r in rows:
+        b = (r['t'] + nyoff(r['t']) + 360) // 1440 if tf == 1440 else r['t'] // tf
+        x = out.get(b)
+        if x is None:
+            out[b] = [b * tf if tf < 1440 else r['t'], r['o'], r['h'], r['l'], r['c']]
+        else:
+            x[2] = max(x[2], r['h']); x[3] = min(x[3], r['l']); x[4] = r['c']
+    hi = max((r['h'] for r in rows if t0 <= r['t'] <= t1), default=None)
+    lo = min((r['l'] for r in rows if t0 <= r['t'] <= t1), default=None)
+    return dict(tf=tf, hi=hi, lo=lo, bars=[dict(time=v[0] * 60 + 7 * 3600, open=v[1], high=v[2], low=v[3], close=v[4]) for v in out.values()])
+
+
 @app.get('/api/data')
 def data():
     c = db.conn()
@@ -263,7 +284,7 @@ def get_backtest(bid: int):
 
 @app.get('/api/backtests/{bid}/trades')
 def backtest_trades(bid: int, kind: str = '', cls: str = '', side: int = 0, status: str = '', year: str = '',
-                    page: int = 0, per: int = 15):
+                    page: int = 0, per: int = 15, fk: str = ''):
     """Trade satu backtest dengan filter; database hanya mengirim satu halaman, ringkasan dihitung di SQL."""
     c = db.conn()
     w, a = ['bt_id=?'], [bid]
@@ -279,25 +300,28 @@ def backtest_trades(bid: int, kind: str = '', cls: str = '', side: int = 0, stat
     sm_sen = c.execute(f'SELECT SUM(sen) s FROM backtest_trades WHERE {where}', a).fetchone()['s']
     rows = c.execute(f'SELECT * FROM backtest_trades WHERE {where} ORDER BY t_entry DESC LIMIT ? OFFSET ?',
                      a + [per, max(0, page) * per]).fetchall()
-    facets = {col: [r[0] for r in c.execute(f'SELECT DISTINCT {col} FROM backtest_trades WHERE bt_id=? ORDER BY 1', (bid,))]
+    fw, fa = ('bt_id=? AND kind=?', (bid, fk)) if fk else ('bt_id=?', (bid,))   # fk: pilihan saring khusus satu strategi (halaman strategi)
+    facets = {col: [r[0] for r in c.execute(f'SELECT DISTINCT {col} FROM backtest_trades WHERE {fw} ORDER BY 1', fa)]
               for col in ('kind', 'cls', 'status', 'yr')}
     n = sm['n'] or 0
     summary = dict(n=n, win=round(100 * (sm['win'] or 0) / n, 1) if n else None, total=round(sm['total'] or 0, 1),
                    avg=round((sm['total'] or 0) / n, 2) if n else None, pf=round(sm['pos'] / sm['neg'], 2) if sm['neg'] else None,
                    total_sen=round(sm_sen, 1) if sm_sen is not None else None)
     return dict(summary=summary, page=page, per=per, facets=facets,
-                rows=[dict(dict(r), when=wib_s(r['t_entry'], '%Y-%m-%d %H:%M')) for r in rows])
+                # status 'waktu' ditutup di harga penutupan candle terakhir: jam tutupnya = menit candle itu + 1
+                rows=[dict(dict(r), when=wib_s(r['t_entry'], '%Y-%m-%d %H:%M'),
+                           exit_when=wib_s(r['exit_t'] + (r['status'] == 'waktu'), '%Y-%m-%d %H:%M') if r['exit_t'] else None) for r in rows])
 
 
 @app.get('/api/strategies')
 def strategies():
     """Penjelasan strategi + hasil per strategi dari backtest tersimpan terakhir."""
     from .arsip import ARSIP
-    from .strategies import AKTIF, UJI12
+    from .strategies import AKTIF, UJI12, UMUM
     r = db.conn().execute('SELECT id, created, result FROM backtests ORDER BY id DESC LIMIT 1').fetchone()
     res = json.loads(r['result']) if r else {}
     last = res.get('kind', {})
-    return dict(items=[dict(s, label=f"{s['name']} · {s['tag']}", result=last.get(s['kind']), uji12=UJI12.get(s['kind'])) for s in AKTIF], sen=res.get('sen'),
+    return dict(items=[dict(s, label=f"{s['name']} · {s['tag']}", result=last.get(s['kind']), uji12=UJI12.get(s['kind']), umum=UMUM.get(s['kind'])) for s in AKTIF], sen=res.get('sen'),
                 params=json.loads(db.conn().execute('SELECT params FROM backtests WHERE id=?', (r['id'],)).fetchone()['params']) if r else None,
                 arsip=[dict(a, result=last.get(a.get('kind'))) for a in ARSIP],
                 backtest=dict(id=r['id'], created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M')) if r else None)

@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sig_id 
 
 MIGRATE = ["ALTER TABLE orders ADD COLUMN ctx TEXT",   # foto konteks tiap order (JSON)
            "ALTER TABLE signals ADD COLUMN inst TEXT DEFAULT 'XAU'", "ALTER TABLE orders ADD COLUMN inst TEXT DEFAULT 'XAU'",
-           "ALTER TABLE backtest_trades ADD COLUMN sen REAL"]   # hasil trade backtest dalam sen per 0,01 lot
+           "ALTER TABLE backtest_trades ADD COLUMN sen REAL",   # hasil trade backtest dalam sen per 0,01 lot
+           "ALTER TABLE backtest_trades ADD COLUMN sl REAL", "ALTER TABLE backtest_trades ADD COLUMN tp REAL"]   # harga SL & TP tiap trade (29 Des 2026)
 
 
 def conn():

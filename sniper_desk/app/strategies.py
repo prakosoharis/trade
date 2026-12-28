@@ -176,3 +176,118 @@ UJI12 = {
 def label(kind):
     s = BY_KIND.get(kind)
     return f"{s['name']} · {s['tag']}" if s else kind
+
+# Cara kerja tiap strategi dalam bahasa sehari-hari untuk halaman detail (29 Des 2026, permintaan Haris: trader lain bingung dengan
+# "Aturan lengkap"). Harus sama persis dengan app/engine/rules.py. Jam yang ikut jam New York ditulis untuk dua musim:
+# Mar-Nov (New York musim panas) dan Nov-Mar. "Arah besar" = harga ETF emas GLD hari ini dibanding 65 hari bursa (±3 bulan) lalu.
+UMUM = {
+    'POLA GANDA': dict(
+        ide='Harga dua kali naik ke puncak yang hampir sama lalu gagal tembus (puncak kembar): pembeli kehabisan tenaga, harga cenderung turun. '
+            'Kebalikannya, dua kali gagal tembus ke bawah di lembah yang sama (lembah kembar): harga cenderung naik.',
+        masuk='Dilihat di candle 1 jam. Dua puncak berjarak 5–40 jam dengan tinggi hampir sama. Titik terendah di antara keduanya disebut leher. '
+              'JUAL saat candle 1 jam tutup di bawah leher. Lembah kembar kebalikannya: BELI saat candle 1 jam tutup di atas leher. '
+              'Masuk di awal candle 1 jam berikutnya. Jumat sesudah 15:00 New York tidak masuk.',
+        sl='1,5× ukuran candle 1 jam biasa di jam itu. Contoh: candle 1 jam biasanya bergerak $12 → SL $18 dari harga masuk.',
+        tp='3× jarak SL. Contoh SL $18 → TP $54. Sekali kena TP menutup tiga kali kena SL.',
+        tutup='Kena SL, kena TP, atau 12 jam sesudah masuk, mana yang lebih dulu. Posisi yang masih terbuka saat pasar libur akhir pekan '
+              'ditutup di harga terakhir sebelum libur.'),
+    'P1': dict(
+        ide='Hari ini dibuka di bawah harga tertinggi kemarin. Begitu harga berhasil naik melewati harga tertinggi kemarin, pembeli sedang kuat: ikut beli.',
+        masuk='Hari dagang mulai 05:00 WIB (Mar–Nov) atau 06:00 WIB (Nov–Mar). Syaratnya harga pembukaan hari ini di bawah high kemarin. '
+              'BELI begitu candle 15 menit tutup di atas high kemarin, masuk di menit berikutnya. Hanya beli, satu posisi sekaligus. '
+              'Tidak masuk di hari berita besar (NFP, keputusan Fed, dan sejenisnya) dan Jumat sesudah 16:00 New York.',
+        sl='Setengah gerak harian rata-rata 14 hari. Contoh: emas biasanya bergerak $70 sehari → SL $35 di bawah harga beli.',
+        tp='Tanpa TP.',
+        tutup='Kena SL, atau 24 jam sesudah masuk. Kalau pasar libur akhir pekan lebih dulu, ditutup di harga terakhir sebelum libur.'),
+    'B1': dict(
+        ide='Saat harga emas sedang naik dibanding 3 bulan lalu, emas cenderung naik juga dari pagi sampai sore. Bot beli pagi, jual sore. '
+            'Tidak membaca pola chart: yang menentukan hanya jam dan arah besar.',
+        masuk='BELI tiap pagi begitu pasar emas buka lagi sesudah jeda harian: 05:05 WIB (Mar–Nov) atau 06:05 WIB (Nov–Mar). '
+              'Hanya saat arah besar naik; kalau arah besar turun, hari itu tidak masuk. Tidak pernah jual.',
+        sl='Setengah gerak harian rata-rata 14 hari. Contoh: emas biasanya bergerak $68 sehari → SL $34 di bawah harga beli.',
+        tp='Tanpa TP. Bot tidak menebak target: untung dibiarkan berjalan sampai jam tutup.',
+        tutup='Kena SL, atau jam tutup 19:00 WIB (Mar–Nov) / 20:00 WIB (Nov–Mar), sebelum sesi Amerika ramai. '
+              'Pagi hari sering sempat minus: jangan ditutup lebih awal karena takut.'),
+    'T1': dict(
+        ide='Ikut tren besar. Kalau harga tutup harian mencetak rekor tertinggi 55 hari (±2,5 bulan), tren naik baru dimulai. '
+            'Posisi dipegang berminggu-minggu sampai trennya patah.',
+        masuk='BELI saat candle harian tutup di atas harga tutup tertinggi 55 hari sebelumnya, di harga tutup itu. '
+              'Hanya beli, satu posisi sekaligus. Jarang: sekitar 2–3 kali setahun.',
+        sl='2× gerak harian rata-rata 20 hari. Contoh: gerak harian $70 → SL $140 di bawah harga beli.',
+        tp='Tanpa TP. Untung dibiarkan berjalan selama tren naik.',
+        tutup='Saat candle harian tutup di bawah harga tutup terendah 20 hari terakhir (tren dianggap patah), atau kena SL. '
+              'Posisi ikut menginap lewat akhir pekan, jadi ada biaya inap broker.'),
+    'ASIA': dict(
+        ide='Pukul 08:00–11:00 WIB pasar emas biasanya tenang dan membentuk "kotak". Saat kotak itu jebol, harga cenderung lanjut ke arah jebolnya.',
+        masuk='Catat harga tertinggi dan terendah 08:00–11:00 WIB. Sesudah 11:00: harga menembus atas kotak → BELI, menembus bawah kotak → JUAL. '
+              'Hanya tembusan pertama hari itu.',
+        sl='Di sisi seberang kotak. Contoh: kotak 4.300–4.312, beli saat tembus 4.312 → SL 4.300 (jarak $12).',
+        tp='Tanpa TP.',
+        tutup='Kena SL, atau pukul 24:00 WIB.'),
+    'PAGI7': dict(
+        ide='Dari harga pukul 07:00 WIB, kalau harga sudah bergerak cukup jauh ke satu arah, gerak itu biasanya berlanjut sampai malam.',
+        masuk='Ambil harga 07:00 WIB. Pasang garis di atas dan di bawahnya sejauh 0,4× gerak harian rata-rata 20 hari. '
+              'Contoh: harga 07:00 = 4.300, gerak harian $70 → garis 4.328 dan 4.272. Tembus garis atas → BELI, tembus garis bawah → JUAL. '
+              'Hanya tembusan pertama.',
+        sl='Di garis seberang. Pada contoh tadi: beli di 4.328 → SL 4.272 (jarak $56).',
+        tp='Tanpa TP.',
+        tutup='Kena SL, atau pukul 04:55 WIB besok pagi.'),
+    'H4': dict(
+        ide='Candle 4 jam yang baru selesai jadi patokan. Kalau harga keluar dari rentang candle itu, ikut arah keluarnya.',
+        masuk='Candle 4 jam WIB: 06–10, 10–14, 14–18, 18–22, 22–02. Tiap candle selesai, pasang garis di high + $0,10 dan low − $0,10. '
+              'Garis berlaku sampai candle berikutnya selesai, lalu pindah ke candle baru. Tembus garis atas → BELI, garis bawah → JUAL. '
+              'Satu trade per hari.',
+        sl='Di garis seberang. Contoh: candle 4 jam 4.290–4.310, beli di 4.310,10 → SL 4.289,90 (jarak $20).',
+        tp='Tanpa TP.',
+        tutup='Kena SL, atau pukul 04:55 WIB besok pagi.'),
+    'NAKED': dict(
+        ide='Cari candle 1 jam terendah hari itu. Kalau candle sesudahnya melayang (sama sekali tidak menyentuh candle terendah), pembeli mulai menang. '
+            'Begitu harga menembus puncak candle melayang itu, ikut beli. Jual kebalikannya, dari candle tertinggi.',
+        masuk='Candle 1 jam WIB mulai 06:00. Candle melayang = candle yang low-nya di atas high candle terendah. BELI saat harga menembus high candle melayang. '
+              'Kalau muncul candle yang lebih rendah sebelum tembus, cari ulang. JUAL: cermin dari candle tertinggi. '
+              'Paling banyak satu beli dan satu jual per hari.',
+        sl='Beli: di low candle terendah. Jual: di high candle tertinggi.',
+        tp='Tanpa TP.',
+        tutup='Kena SL, atau pukul 04:55 WIB besok pagi.'),
+    'TAPS': dict(
+        ide='Kalau harga pukul 02:00 WIB lebih tinggi dari pukul 21:30 WIB malam sebelumnya, pembeli menang di sesi New York malam itu, '
+            'dan kenaikannya cenderung berlanjut sampai malam berikutnya.',
+        masuk='Pukul 02:00 WIB bandingkan harga dengan harga 21:30 WIB. Lebih tinggi → BELI. Lebih rendah → tidak trade. Hanya beli.',
+        sl='SL darurat 1,5× gerak harian rata-rata 20 hari (aturan aslinya tanpa SL). Contoh: gerak harian $70 → SL $105.',
+        tp='Tanpa TP.',
+        tutup='Pukul 21:30 WIB hari itu (sekitar 19,5 jam), atau kena SL. Posisi Sabtu dini hari ditutup sebelum pasar libur akhir pekan.'),
+    'EMA4': dict(
+        ide='Ikut tren menengah. Candle 4 jam tutup di atas garis rata-rata 100 candle (EMA 100) dan harga menembus puncak 15 candle terakhir: '
+            'tren naik sedang kuat, ikut beli. Jual kebalikannya.',
+        masuk='Dilihat di candle 4 jam yang selesai pukul 03:00, 07:00, 11:00, 15:00, 19:00, 23:00 WIB. Tutup di atas EMA 100 → pasang buy stop di high '
+              '15 candle 4 jam terakhir. Tutup di bawah → sell stop di low 15 candle. Order hanya berlaku 4 jam berikutnya. '
+              'Hanya searah arah besar 3 bulan, satu posisi sekaligus.',
+        sl='3× gerak rata-rata candle 4 jam. Contoh: candle 4 jam biasanya bergerak $35 → SL $105.',
+        tp='4× gerak rata-rata candle 4 jam. Pada contoh tadi: TP $140.',
+        tutup='Hanya di SL atau TP. Tanpa batas waktu: posisi bisa berhari-hari dan ikut menginap lewat akhir pekan.'),
+    'MA': dict(
+        ide='Dua garis rata-rata di candle 15 menit: garis cepat (20 candle = 5 jam) dan garis lambat (60 candle = 15 jam). '
+            'Garis cepat di atas = harga sedang naik → beli. Di bawah → jual. Bot selalu ikut sisi itu.',
+        masuk='Garis cepat memotong garis lambat dari bawah ke atas → BELI. Dari atas ke bawah → JUAL. Masuk di awal candle 15 menit berikutnya.',
+        sl='SL darurat 2× gerak harian rata-rata 20 hari, jarang kena. Contoh: gerak harian $70 → SL $140.',
+        tp='Tanpa TP.',
+        tutup='Saat garis memotong balik: posisi lama ditutup dan posisi arah baru dibuka. Ikut menginap lewat akhir pekan. '
+              'Sering rugi kecil saat pasar mendatar; untungnya datang dari gerak panjang.'),
+    'GAP': dict(
+        ide='Kalau harga Senin pagi dibuka jauh dari harga tutup Jumat (gap), kabar akhir pekan sedang mendorong ke arah itu. Ikut arahnya sampai Selasa dini hari.',
+        masuk='Senin 06:05 WIB. Harga buka Senin di atas tutup Jumat → BELI. Di bawah → JUAL.',
+        sl='3× gerak rata-rata candle 1 jam. Contoh: candle 1 jam biasanya bergerak $12 → SL $36.',
+        tp='Tanpa TP.',
+        tutup='Selasa 01:00 WIB, atau kena SL.'),
+    'LEVEL': dict(
+        ide='Emas punya harga-harga penting: puncak dan lembah besar, serta high/low kemarin. Saat harga menembus level itu searah tren 3 bulan, '
+            'tembusannya biasanya berlanjut.',
+        masuk='Level besar = puncak/lembah candle 4 jam (paling lama 30 hari), high/low kemarin, atau puncak/lembah candle 1 jam yang sudah bertahan '
+              'minimal 2 hari. Candle 15 menit tutup di atas level → BELI (hanya saat arah besar naik). Tutup di bawah level → JUAL '
+              '(hanya saat arah besar turun). Syarat: hari itu harga belum bergerak sejauh gerak harian rata-rata, bukan pukul 04:00–06:00 WIB, '
+              'dan tidak ada rilis besar AS dari 60 menit sebelum sampai 15 menit sesudahnya. Tiap level dipakai sekali, satu posisi sekaligus.',
+        sl='Dekat level yang ditembus: tiga perempat jarak dari harga tutup candle ke level (diberi ruang seperempat gerak candle 1 jam). '
+           'Contoh: candle tutup $8 di atas level → SL sekitar $8 di bawah harga beli.',
+        tp='Tanpa TP. Yang menang hanya sekitar 1 dari 4 trade, tapi yang menang biasanya jauh lebih besar dari ruginya.',
+        tutup='24 jam sesudah masuk, 15 menit sebelum rilis besar AS berikutnya, atau kena SL.'),
+}

@@ -45,6 +45,7 @@ def run(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH', baselin
         trades.append(dict(kind=s['kind'], side=s['side'], cls=s['cls'], t_entry=s['t_entry'], entry=round(s['entry'], 2),
                            exit_t=res['exit_t'], exit_px=res['exit_px'], status=res['status'], r20=round(res['r'] * 20, 2),
                            sen=round(res['r'] * s['s'], 2),          # sen per 0,01 lot akun cent ($1 gerak = 1 sen), biaya sudah dihitung
+                           sl=round(s['sl'], 2), tp=round(s['tp_px'], 2) if s.get('tp_px') else None,
                            when=wib_s(s['t_entry'], '%Y-%m-%d %H:%M')))
     out = dict(all=stats(trades), smt_note=None if silver else 'SMT butuh data perak H1 dari MT5; periode ini belum punya data perak')
     out['kind_cls'] = kind_cls(trades)
@@ -117,10 +118,10 @@ def thin(curve, n=300):
 
 
 def save_trades(c, bt_id, trades):
-    c.executemany('INSERT INTO backtest_trades (bt_id, kind, side, cls, t_entry, entry, exit_t, exit_px, status, r20, yr, sen) '
-                  'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    c.executemany('INSERT INTO backtest_trades (bt_id, kind, side, cls, t_entry, entry, exit_t, exit_px, status, r20, yr, sen, sl, tp) '
+                  'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                   [(bt_id, t['kind'], t['side'], t['cls'], t['t_entry'], t.get('entry'), t['exit_t'], t.get('exit_px'), t['status'],
-                    t['r20'], wib_s(t['t_entry'], '%Y'), t.get('sen')) for t in trades])
+                    t['r20'], wib_s(t['t_entry'], '%Y'), t.get('sen'), t.get('sl'), t.get('tp')) for t in trades])
 
 
 def run_and_save(kinds=None, start='2024-07-01', end=None, max_class='VERY HIGH'):
