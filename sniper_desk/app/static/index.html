@@ -189,7 +189,7 @@ function drawBot(s,d){ST=s;const on=s.auto_trade,ea=s.ea,live=ea&&Date.now()/100
 
 // ---------- chart ----------
 let CHART_TF=60;
-async function drawChart(el,tf,openOrders){if(!el||!el.offsetParent)return;const d=await api(`/api/candles?tf=${tf}&n=${tf===1440?120:250}`);if(!el.isConnected)return;el.innerHTML='';
+async function drawChart(el,tf,openOrders){if(!el||!el.offsetParent)return;const d=await api(`/api/candles?tf=${tf}&n=${tf===1440?120:250}&inst=${curInst().id}`);if(!el.isConnected)return;el.innerHTML='';
   const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
   const ch=LightweightCharts.createChart(el,{autoSize:true,localization:{locale:'id-ID',priceFormatter:p=>innerWidth<600?nm(p,0):px(p)},layout:{background:{color:'transparent'},textColor:v('--quiet'),fontFamily:'Plus Jakarta Sans'},
     grid:{vertLines:{visible:false},horzLines:{color:v('--line2')}},rightPriceScale:{borderVisible:false},timeScale:{timeVisible:true,borderVisible:false}});
@@ -198,11 +198,23 @@ async function drawChart(el,tf,openOrders){if(!el||!el.offsetParent)return;const
   (openOrders||[]).forEach(o=>s.createPriceLine({price:o.open_px,color:o.side>0?v('--up-bar'):v('--down-bar'),lineStyle:2,lineWidth:1,title:nama(o.kind)}));
   const tfs=tf*60,mk=d.signals.map(x=>({time:Math.floor((x.t_entry*60+25200)/tfs)*tfs,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?v('--up-bar'):v('--down-bar'),shape:x.side>0?'arrowUp':'arrowDown',text:KODE[x.kind]||x.kind}));
   const bt=new Set(d.bars.map(b=>b.time));s.setMarkers(mk.filter(m=>bt.has(m.time)).sort((a,b)=>a.time-b.time));ch.timeScale().fitContent();}
-const tfButtons=(fn)=>`<div class="seg" style="grid-template-columns:repeat(4,minmax(44px,1fr))">${[[15,'M15'],[60,'H1'],[240,'H4'],[1440,'D1']].map(([t,n])=>`<button class="${t===CHART_TF?'on':''}" onclick="CHART_TF=${t};${fn}">${n}</button>`).join('')}</div>`;
+const tfButtons=(fn,min=15)=>{const L=[[15,'M15'],[60,'H1'],[240,'H4'],[1440,'D1']].filter(([t])=>t>=min);if(CHART_TF<min)CHART_TF=min;
+  return `<div class="seg" style="grid-template-columns:repeat(${L.length},minmax(44px,1fr))">${L.map(([t,n])=>`<button class="${t===CHART_TF?'on':''}" onclick="CHART_TF=${t};${fn}">${n}</button>`).join('')}</div>`;};
+// pasar yang sudah diuji tapi gugur: chart harga broker + hasil uji tiap strategi (tanpa sinyal & order)
+const chartGugur=(x,full)=>{AFTER.push(()=>drawChart($('#chartg'),CHART_TF,[]));
+  return `<div class="card stack" style="padding:8px"><div class="row" style="flex-wrap:wrap;padding:4px 6px"><span class="h">Chart ${esc(x.name.toLowerCase())}</span>${tfButtons('render()',60)}</div>
+   <div id="chartg" style="height:${full?'min(70vh,560px)':'320px'}"></div><div class="note" style="padding:0 6px 6px">Harga per jam dari broker sejak Agustus 2026. Tanpa sinyal bot karena ${esc(x.name.toLowerCase())} tidak lolos uji.</div></div>`;};
+function strategiGugur(x){const R=x.riset||[];
+  const cards=R.map(r=>`<div class="card stack" style="gap:4px;padding:12px 14px"><div class="row"><span style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">${esc(nama(r.kind))}</b><span class="lbl" style="font-weight:700">${KODE[r.kind]||''}</span></span><span class="pill p-down">Gugur</span></div>
+    <span class="lbl">12 tahun: <b style="color:var(--ink)">${nm(r.n,0)} trade</b> · menang ${r.menang}% · <b class="${cl(r.sen)}">${sen(r.sen,0)}</b> per 0,01 lot (spread $0,03)</span>
+    <span class="note">Untung ${r.thn} tahun · tanpa 10 trade terbaik <b class="${cl(r.tanpa10)}">${sen(r.tanpa10,0)}</b> · tanpa biaya ${sen(r.tanpa_biaya,0)} · impas bila spread di bawah ${r.impas>0?'$'+nm(r.impas,3):'– (rugi walau tanpa biaya)'}</span></div>`).join('');
+  return `<div class="stack"><div><h1>Strategi ${esc(x.name.toLowerCase())}</h1><div class="lbl">${R.length} strategi bot diuji · 0 lolos · diuji 28 Des 2026, data Jan 2015–Nov 2026</div></div>
+   <div class="note" style="font-size:13px;line-height:20px">Syarat lolos sama dengan emas: untung di minimal 8 dari 12 tahun, tetap untung tanpa 10 trade terbaik, dan tetap untung bila biaya dua kali lipat. Di perak pola bot sebenarnya untung bila tanpa biaya, tetapi biaya perak relatif ±10× emas sehingga keunggulannya habis.</div>
+   <div class="stack" style="gap:10px">${cards}</div></div>`;}
 
 // ---------- HARI INI ----------
 let OPEN=[];
-async function viewHari(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
+async function viewHari(){const x=curInst();if(x.status==='GUGUR'&&x.chart)return `<div class="stack">${stageCard(x)}${chartGugur(x,false)}</div>`;if(x.status!=='LIVE')return stageCard(x);
   const [d,o,k]=await Promise.all([api('/api/beranda'),api('/api/orders?per=100'),api('/api/data')]);const s=d.state||{},c=s.context||{};
   const now=Date.now()/1000,dayStart=Math.floor((now+7*3600)/86400)*86400-7*3600;
   OPEN=d.active.filter(a=>a.order&&a.order.state==='buka').map(a=>Object.assign({},a.order,{kind:a.kind,sl:a.sl,t_end:a.t_end,run:a.order.run_sen}));
@@ -254,7 +266,7 @@ async function viewHari(){const x=curInst();if(x.status!=='LIVE')return stageCar
    <div class="cols"><div class="stack">${heroM}${harga}<div class="d-only">${konteks}</div></div>
    <div class="stack"><div class="d-only">${hasilCard}</div>${posisi}${tunggu}${rambu}${agenda}<div class="m-only">${konteks}</div></div></div>`;}
 async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p===null)return;await post(`/api/signal/${id}/taken`,{price:parseFloat(String(p).replace(',','.'))});render();}
-async function viewChart(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
+async function viewChart(){const x=curInst();if(x.status==='GUGUR'&&x.chart)return chartGugur(x,true);if(x.status!=='LIVE')return stageCard(x);
   AFTER.push(()=>drawChart($('#chartfull'),CHART_TF,OPEN));
   return `<div class="stack"><a href="#hari" class="back">${ic('left',18)}Hari ini</a><div class="row" style="flex-wrap:wrap"><h1>Chart emas</h1>${tfButtons("render()")}</div>
    <div class="card" style="padding:8px"><div id="chartfull" style="height:min(70vh,560px)"></div></div>
@@ -319,7 +331,7 @@ async function viewHasil(){const x=curInst();if(x.status!=='LIVE')return stageCa
 // ---------- STRATEGI ----------
 let STRAT=null,ARF='semua';
 async function getStrat(){STRAT=await api('/api/strategies');return STRAT;}
-async function viewStrategi(){const x=curInst();if(x.status!=='LIVE')return stageCard(x);
+async function viewStrategi(){const x=curInst();if(x.status==='GUGUR'&&x.riset)return strategiGugur(x);if(x.status!=='LIVE')return stageCard(x);
   const r=route();if(r[1]==='lab')return viewLab();if(r[1])return viewStratDetail(decodeURIComponent(r[1]));
   const d=await getStrat(),kd=(d.sen||{}).kind||{},legacy=Object.fromEntries((d.items||[]).map(s=>[s.kind,s.result]));
   const cards=AKTIF.map(k=>{const v=kd[k],old=legacy[k];return `<a href="#strategi/${encodeURIComponent(k)}" class="card stack" style="gap:4px;padding:12px 14px">

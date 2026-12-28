@@ -171,11 +171,19 @@ def taken(sid: int, body: dict = Body(default={})):
 
 
 @app.get('/api/candles')
-def candles(tf: int = 60, n: int = 200):
+def candles(tf: int = 60, n: int = 200, inst: str = 'XAU'):
     st = db.kv_get('state', {}) or {}
-    now = st.get('now') or db.last_t('XAU', 'M1') or 0
-    span = min(n * tf, 160 * 1440)
-    rows = db.candles('XAU', 'M1', now - span, now)
+    if inst != 'XAU':                         # pasar non-LIVE: candle H1 dari EA harga (tanpa sinyal & level bot)
+        from .instruments import INSTRUMENTS
+        sym = next((x.get('chart') for x in INSTRUMENTS if x['id'] == inst), None)
+        if not sym:
+            return dict(bars=[], signals=[], levels=[])
+        tf = max(tf, 60); now = db.last_t(sym, 'H1') or 0
+        rows = db.candles(sym, 'H1', now - min(n * tf, 160 * 1440), now)
+        st = {}
+    else:
+        now = st.get('now') or db.last_t('XAU', 'M1') or 0
+        rows = db.candles('XAU', 'M1', now - min(n * tf, 160 * 1440), now)
     out = {}
     for r in rows:
         b = (r['t'] + nyoff(r['t']) + 360) // 1440 if tf == 1440 else r['t'] // tf
@@ -186,7 +194,7 @@ def candles(tf: int = 60, n: int = 200):
             x[2] = max(x[2], r['h']); x[3] = min(x[3], r['l']); x[4] = r['c']
     bars = [dict(time=v[0] * 60 + 7 * 3600, open=v[1], high=v[2], low=v[3], close=v[4]) for v in out.values()][-n:]
     t_from = bars[0]['time'] // 60 - 420 if bars else now
-    sigs = db.conn().execute("SELECT * FROM signals WHERE t_entry>=? AND source!='riwayat' ORDER BY t_entry", (t_from,)).fetchall()
+    sigs = db.conn().execute("SELECT * FROM signals WHERE t_entry>=? AND source!='riwayat' ORDER BY t_entry", (t_from,)).fetchall() if inst == 'XAU' else []
     return dict(bars=bars, signals=[sig_dict(r) for r in sigs], levels=st.get('levels', []))
 
 
