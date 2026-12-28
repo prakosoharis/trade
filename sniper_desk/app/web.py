@@ -173,13 +173,16 @@ def taken(sid: int, body: dict = Body(default={})):
 @app.get('/api/candles')
 def candles(tf: int = 60, n: int = 200, inst: str = 'XAU'):
     st = db.kv_get('state', {}) or {}
-    if inst != 'XAU':                         # pasar non-LIVE: candle H1 dari EA harga (tanpa sinyal & level bot)
+    if inst != 'XAU':                         # pasar non-LIVE: candle dari kolom chart di daftar instrumen (tanpa sinyal & level bot)
         from .instruments import INSTRUMENTS
-        sym = next((x.get('chart') for x in INSTRUMENTS if x['id'] == inst), None)
+        x = next((x for x in INSTRUMENTS if x['id'] == inst), {})
+        sym, ctf = x.get('chart'), x.get('chart_tf', 'H1')
         if not sym:
             return dict(bars=[], signals=[], levels=[])
-        tf = max(tf, 60); now = db.last_t(sym, 'H1') or 0
-        rows = db.candles(sym, 'H1', now - min(n * tf, 160 * 1440), now)
+        if ctf == 'H1':
+            tf = max(tf, 60)
+        now = db.last_t(sym, ctf) or 0
+        rows = db.candles(sym, ctf, now - min(n * tf, 160 * 1440), now)
         st = {}
     else:
         now = st.get('now') or db.last_t('XAU', 'M1') or 0

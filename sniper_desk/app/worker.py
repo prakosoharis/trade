@@ -8,7 +8,7 @@ from .strategies import GUGUR, MULAI
 from . import config, db, guard, kompas, notify, orders, review
 from .engine.core import Ctx, Market
 from .engine.rules import detect, lot_for, prepare, sim_hold, t1_signals, track
-from .sources import mt5file, oanda, public, replay
+from .sources import binance, mt5file, oanda, public, replay
 
 log = logging.getLogger('worker')
 PAIRS = ['XAG_USD', 'EUR_USD', 'USD_JPY', 'GBP_USD', 'USD_CAD', 'USD_SEK', 'USD_CHF', 'SPX500_USD', 'USB02Y_USD', 'USB10Y_USD', 'WTICO_USD']
@@ -201,12 +201,16 @@ class Worker(threading.Thread):
                         mt5file.sync()
                         if time.time() - self.xmkt_at > 300:
                             self.xmkt_at = time.time(); mt5file.xmkt()
-                    if time.time() - self.btc_at > 600:
+                    if time.time() - self.btc_at > 60:        # bitcoin: Binance futures tiap menit; gagal -> Coinbase per jam
                         self.btc_at = time.time()
                         try:
-                            public.btc()
-                        except Exception:
-                            pass
+                            binance.sync()
+                        except Exception as e:
+                            log.warning('gagal ambil bitcoin Binance: %s', e)
+                            try:
+                                public.btc()
+                            except Exception:
+                                pass
                 now = self.now()
                 step = 15 if config.MODE == 'replay' else 1   # live: tiap menit, order masuk 1–2 menit sesudah jam sinyal
                 if self.last_detect is None or now // step != self.last_detect // step:

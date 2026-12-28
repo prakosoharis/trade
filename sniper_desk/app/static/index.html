@@ -201,9 +201,9 @@ async function drawChart(el,tf,openOrders){if(!el||!el.offsetParent)return;const
 const tfButtons=(fn,min=15)=>{const L=[[15,'M15'],[60,'H1'],[240,'H4'],[1440,'D1']].filter(([t])=>t>=min);if(CHART_TF<min)CHART_TF=min;
   return `<div class="seg" style="grid-template-columns:repeat(${L.length},minmax(44px,1fr))">${L.map(([t,n])=>`<button class="${t===CHART_TF?'on':''}" onclick="CHART_TF=${t};${fn}">${n}</button>`).join('')}</div>`;};
 // pasar yang sudah diuji tapi gugur: chart harga broker + hasil uji tiap strategi (tanpa sinyal & order)
-const chartGugur=(x,full)=>{AFTER.push(()=>drawChart($('#chartg'),CHART_TF,[]));
-  return `<div class="card stack" style="padding:8px"><div class="row" style="flex-wrap:wrap;padding:4px 6px"><span class="h">Chart ${esc(x.name.toLowerCase())}</span>${tfButtons('render()',60)}</div>
-   <div id="chartg" style="height:${full?'min(70vh,560px)':'320px'}"></div><div class="note" style="padding:0 6px 6px">Harga per jam dari broker sejak Agustus 2026. Tanpa sinyal bot karena ${esc(x.name.toLowerCase())} tidak lolos uji.</div></div>`;};
+const chartRiset=(x,full)=>{AFTER.push(()=>drawChart($('#chartg'),CHART_TF,[]));
+  return `<div class="card stack" style="padding:8px"><div class="row" style="flex-wrap:wrap;padding:4px 6px"><span class="h">Chart ${esc(x.name.toLowerCase())}</span>${tfButtons('render()',x.chart_tf==='M1'?15:60)}</div>
+   <div id="chartg" style="height:${full?'min(70vh,560px)':'320px'}"></div><div class="note" style="padding:0 6px 6px">${esc(x.chart_note||'')}</div></div>`;};
 function strategiRiset(x){const R=x.riset||[],usd=x.satuan==='usd',lolos=R.filter(r=>r.lolos).length;
   const v=n=>usd?(n>0?'+':n<0?'−':'')+'$'+nm(Math.abs(n),0):sen(n,0);
   const cards=R.map(r=>`<div class="card stack" style="gap:4px;padding:12px 14px"><div class="row"><span style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">${esc(nama(r.kind))}</b><span class="lbl" style="font-weight:700">${KODE[r.kind]||''}</span></span><span class="pill ${r.lolos?'p-up':'p-down'}">${r.lolos?'Lolos':'Gugur'}</span></div>
@@ -215,7 +215,7 @@ function strategiRiset(x){const R=x.riset||[],usd=x.satuan==='usd',lolos=R.filte
 
 // ---------- HARI INI ----------
 let OPEN=[];
-async function viewHari(){const x=curInst();if(x.status==='GUGUR'&&x.chart)return `<div class="stack">${stageCard(x)}${chartGugur(x,false)}</div>`;if(x.status!=='LIVE')return stageCard(x);
+async function viewHari(){const x=curInst();if(x.status!=='LIVE'&&x.chart)return `<div class="stack">${stageCard(x)}${chartRiset(x,false)}</div>`;if(x.status!=='LIVE')return stageCard(x);
   const [d,o,k]=await Promise.all([api('/api/beranda'),api('/api/orders?per=100'),api('/api/data')]);const s=d.state||{},c=s.context||{};
   const now=Date.now()/1000,dayStart=Math.floor((now+7*3600)/86400)*86400-7*3600;
   OPEN=d.active.filter(a=>a.order&&a.order.state==='buka').map(a=>Object.assign({},a.order,{kind:a.kind,sl:a.sl,t_end:a.t_end,run:a.order.run_sen}));
@@ -267,7 +267,7 @@ async function viewHari(){const x=curInst();if(x.status==='GUGUR'&&x.chart)retur
    <div class="cols"><div class="stack">${heroM}${harga}<div class="d-only">${konteks}</div></div>
    <div class="stack"><div class="d-only">${hasilCard}</div>${posisi}${tunggu}${rambu}${agenda}<div class="m-only">${konteks}</div></div></div>`;}
 async function takeIt(id,entry){const p=prompt('Harga masuk Anda:',entry);if(p===null)return;await post(`/api/signal/${id}/taken`,{price:parseFloat(String(p).replace(',','.'))});render();}
-async function viewChart(){const x=curInst();if(x.status==='GUGUR'&&x.chart)return chartGugur(x,true);if(x.status!=='LIVE')return stageCard(x);
+async function viewChart(){const x=curInst();if(x.status!=='LIVE'&&x.chart)return chartRiset(x,true);if(x.status!=='LIVE')return stageCard(x);
   AFTER.push(()=>drawChart($('#chartfull'),CHART_TF,OPEN));
   return `<div class="stack"><a href="#hari" class="back">${ic('left',18)}Hari ini</a><div class="row" style="flex-wrap:wrap"><h1>Chart emas</h1>${tfButtons("render()")}</div>
    <div class="card" style="padding:8px"><div id="chartfull" style="height:min(70vh,560px)"></div></div>

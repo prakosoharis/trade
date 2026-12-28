@@ -14,6 +14,8 @@ INSTRUMENTS = [
               'Dari 12 strategi bot, hanya Tren EMA 4 jam yang lolos (tipis): +$82 per 0,001 BTC dalam 7 tahun, untung 5 dari 7 tahun. '
               'Strategi yang sering trade rugi karena fee. Hasil bulanan hampir tidak ikut bot emas (kemiripan +0,07), jadi bagus untuk menyebar risiko.',
          next='Sambungan order ke Binance belum dibangun: menunggu strategi bitcoin kedua lolos atau keputusan Haris. Binance tidak berizin OJK.',
+         chart='BTC', chart_tf='M1',   # candle 1 menit Binance futures (sources/binance.py), hanya untuk tampilan
+         chart_note='Harga BTCUSDT futures Binance per menit (data publik, diperbarui tiap menit). Tanpa sinyal bot: sambungan order Binance belum dibangun.',
          periode='7 tahun', satuan='usd', biaya='fee 0,05% + funding', ukuran='per 0,001 BTC', min_thn=5,
          riset=[
              {"kind": "EMA4", "n": 286, "menang": 48, "sen": 82, "thn": "5/7", "tanpa10": 10, "x2": 66, "lolos": True},
@@ -33,7 +35,8 @@ INSTRUMENTS = [
               'Tanpa biaya untung +23.299 sen per 0,01 lot, tetapi dengan spread $0,03 per ons rugi −16.558 sen; '
               'spread $0,01 pun 0 dari 13 strategi lolos syarat. Biaya perak relatif ±10× emas. '
               'Saat bot emas rugi, perak ikut rugi di 78% bulan, jadi tidak menyebar risiko. Tidak dijalankan bot.',
-         chart='XAG_USD',      # candle H1 dari EA harga (sejak Agu 2026), hanya untuk tampilan
+         chart='XAG_USD', chart_tf='H1',      # candle H1 dari EA harga (sejak Agu 2026), hanya untuk tampilan
+         chart_note='Harga per jam dari broker sejak Agustus 2026. Tanpa sinyal bot karena perak tidak lolos uji.',
          periode='12 tahun', satuan='sen', biaya='spread $0,03', ukuran='per 0,01 lot', min_thn=8,
          # hasil uji per strategi (mesin_uji/out/uji_perak_*.txt): sen per 0,01 lot dengan spread $0,03/ons, tahun untung, tanpa 10 trade
          # terbaik, hasil tanpa biaya, dan spread impas ($/ons). Syarat lolos sama dengan emas: untung >= 8/12 tahun, tanpa 10 terbaik, biaya x2.
@@ -69,6 +72,9 @@ def summary():
     out = []
     for x in sorted(INSTRUMENTS, key=lambda i: CATS.index(i['cat'])):
         d = dict(x, stages=STAGES)
+        if x.get('chart'):
+            r = c.execute('SELECT c FROM candles WHERE sym=? AND tf=? ORDER BY t DESC LIMIT 1', (x['chart'], x.get('chart_tf', 'H1'))).fetchone()
+            d['price'] = r['c'] if r else None
         if x['status'] == 'LIVE':
             d['price'] = st.get('price') if x['id'] == 'XAU' else None
             d['active'] = c.execute("SELECT COUNT(*) FROM signals WHERE status='aktif' AND source!='riwayat' AND inst=?",
