@@ -84,6 +84,16 @@ ARSIP = [
          alasan='Lolos uji geser waktu (kebetulan 3%). Dipakai sebagai skor lampu, lot tidak diubah.', data=BROKER),
 
     # ---------------- DIPANTAU ----------------
+    dict(name='Sinyal channel Telegram "TRADER MINORITAS - VIP"', kategori='Sinyal luar', status='dipantau', tanggal='30 Des 2026',
+         apa='1.480 sinyal Jul 2025–Des 2026 (EURJPY, EURUSD, USDJPY, AUDJPY, GBPUSD, GBPJPY, EURGBP, emas): pair, beli/jual, TP, SL, tanpa harga entry. '
+             'Diikuti sebagai pengikut: masuk harga pasar saat sinyal tiba (+0/1/3 menit), SL & TP persis dari sinyal. Dari pola SL/TP '
+             '(persen tetap dari harga) dan jamnya (ramai Senin 07:00 WIB), sinyal kemungkinan besar keluaran robot (EA).',
+         hasil='Forex telat 1 menit: ±1.300 trade, menang 45%, +$254 per 0,01 lot (tepat waktu +$556, telat 3 menit +$219); arah dibalik −$346, '
+               'selalu beli −$20; spread ×2 +$115; tanpa 10 terbaik +$187; turun terdalam $56; untung 10 dari 18 bulan. '
+               'Emas ±80 trade: menang 44–48%, +$243 sampai +$685. AUDJPY terbaik (+$172, menang 60%); EURJPY dan EURGBP rugi.',
+         alasan='Arah sinyal lebih baik dari acak dan tahan biaya ×2, tetapi untungnya kecil, data baru 18 bulan, hilang separuh bila telat 1 menit, '
+                'swap belum dihitung, dan tidak diketahui apakah channel pernah menghapus sinyal rugi. Dipantau, tidak dijalankan bot.',
+         data='Sinyal dari channel (dibaca 30 Des 2026) + harga M1 broker E-Global dari EA harga (sejak Jul 2025)'),
     dict(name='Lawan lonjakan 15 menit sesudah rilis data AS', kategori='Fundamental & rilis', status='dipantau', tanggal='19 Nov 2026',
          apa='Sesudah rilis 19:30/20:30 WIB, harga melonjak ≥1 ukuran dalam 15 menit: masuk berlawanan.',
          hasil='+$1,7 per trade di 2024–2025 (151), +$1,9 di 2026 (65).',
