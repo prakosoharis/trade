@@ -148,7 +148,8 @@ def beranda():
     now = st.get('now') or int(time.time() // 60)
     cal = [dict(e, wib=wib_s(e['t'], '%a %d %b %H:%M')) for e in (db.kv_get('calendar', []) or []) if now - 60 <= e['t'] <= now + 36 * 60]
     return dict(state=st, now_wib=wib_s(now, '%a %d %b %Y %H:%M'), active=[sig_dict(r) for r in act], calendar=cal,
-                mode=config.MODE, telegram=bool(config.TG_TOKEN and config.TG_CHAT), oanda=bool(config.OANDA_TOKEN), auto_trade=orders.enabled())
+                mode=config.MODE, telegram=bool(config.TG_TOKEN and config.TG_CHAT), oanda=bool(config.OANDA_TOKEN), auto_trade=orders.enabled(),
+                modal=float(db.setting('modal', config.MODAL)))
 
 
 @app.get('/api/signals')
@@ -324,7 +325,8 @@ def strategies():
     return dict(items=[dict(s, label=f"{s['name']} · {s['tag']}", result=last.get(s['kind']), uji12=UJI12.get(s['kind']), umum=UMUM.get(s['kind'])) for s in AKTIF], sen=res.get('sen'),
                 params=json.loads(db.conn().execute('SELECT params FROM backtests WHERE id=?', (r['id'],)).fetchone()['params']) if r else None,
                 arsip=[dict(a, result=last.get(a.get('kind'))) for a in ARSIP],
-                backtest=dict(id=r['id'], created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M')) if r else None)
+                backtest=dict(id=r['id'], created=wib_s(r['created'] // 60, '%Y-%m-%d %H:%M')) if r else None,
+                modal=float(db.setting('modal', config.MODAL)), risk=config.RISK_PCT)   # untuk lot saran di contoh simulasi
 
 
 @app.post('/api/feed')

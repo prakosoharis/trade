@@ -40,13 +40,28 @@ def send(text):
     return False
 
 
+def _dolar_pips(d):
+    d = abs(d)
+    return f'${d:.2f}'.replace('.', ',') + f' ({round(d * 10):,} pips)'.replace(',', '.')
+
+
+def ukuran(entry, sl, tp):
+    """Jarak SL/TP dalam dolar dan pips emas (1 pip = $0,10) + RR."""
+    d_sl = abs(entry - sl)
+    if not tp or not d_sl:
+        return f'Jarak SL {_dolar_pips(d_sl)} · tanpa TP'
+    rr = f'{abs(tp - entry) / d_sl:.1f}'.replace('.', ',')
+    return f'Jarak SL {_dolar_pips(d_sl)} · TP {_dolar_pips(tp - entry)} · RR 1:{rr}'
+
+
 def card_text(s, prefix=''):
     tp = f'TP {px(s["tp"])}' if s['tp'] else 'tanpa TP'
     pct = f'{s["pct"]:g}'.replace('.', ',')
     lines = [f'{prefix}{label(s["kind"])} {"BELI" if s["side"] > 0 else "JUAL"} · risiko {pct}% modal',
              f'Entry {px(s["entry"])} ({wib_s(s["t_entry"])} WIB)',
              f'SL {px(s["sl"])} · {tp}',
-             f'Lot {s["lot"]:.2f}'.replace('.', ','),
+             ukuran(s['entry'], s['sl'], s['tp']),
+             f'Lot {s["lot"]:.2f} (saran untuk modal Anda; bot selalu 0,01)'.replace('.', ','),
              f'Keluar: {s["exit_rule"]}',
              f'Batas telat: {s["late"]}',
              f'Kenapa: {s["why"]}',
