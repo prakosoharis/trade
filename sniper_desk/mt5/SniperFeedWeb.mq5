@@ -6,7 +6,7 @@
 //| "Allow WebRequest for listed URL" dan tambahkan alamat server.   |
 //+------------------------------------------------------------------+
 #property copyright   "Sniper XAU Desk"
-#property version     "1.12"
+#property version     "1.13"
 #property description "Pengirim harga untuk Sniper XAU Desk. Tidak pernah menempatkan order."
 
 input string InpUrl      = "https://trade.deluwang.my.id/api/feed"; // alamat penerima di server
@@ -14,10 +14,14 @@ input string InpToken    = "";       // kunci rahasia (sama dengan FEED_TOKEN di
 input int    InpSeconds  = 10;       // jeda kirim (detik)
 input string InpGold     = "GOLDi";  // simbol emas (sama dengan data backtest)
 input int    InpHistDays = 90;       // riwayat M1 emas yang dikirim saat EA mulai (hari)
+input string InpFxFrom   = "2025.07.01"; // riwayat M1 valas dikirim mulai tanggal ini (sekali, lalu lanjut terus)
 
 string Bases[] = {"XAUUSD", "XAGUSD", "EURUSD", "USDJPY", "GBPUSD", "USDCAD", "USDSEK", "USDCHF"};
 string Names[];
 bool   HistDone = false;
+// valas M1 (untuk uji sinyal & tampilan Valas di aplikasi); riwayat Max bars in chart di MT5 harus cukup (Unlimited)
+string FxBases[] = {"EURUSD", "EURJPY", "USDJPY", "AUDJPY", "GBPUSD", "GBPJPY", "EURGBP"};
+string FxNames[];
 
 string FindSymbol(const string base)
   {
@@ -46,7 +50,11 @@ string RatesJson(const string sym, ENUM_TIMEFRAMES tf, int start, int count, lon
    int n = CopyRates(sym, tf, start, count, r);
    if(n <= 0)
       return "[]";
-   double pt = SymbolInfoDouble(sym, SYMBOL_POINT);
+   return ToJson(r, n, SymbolInfoDouble(sym, SYMBOL_POINT), off);
+  }
+
+string ToJson(MqlRates &r[], int n, double pt, long off)
+  {
    string s = "[";
    for(int i = 0; i < n; i++)
      {
@@ -85,6 +93,9 @@ int OnInit()
    ArrayResize(Names, ArraySize(Bases));
    for(int i = 0; i < ArraySize(Names); i++)
       Names[i] = "";                             // isi baru ArrayResize = NULL (bukan ""), dan NULL dibaca MT5 sebagai simbol chart
+   ArrayResize(FxNames, ArraySize(FxBases));
+   for(int i = 0; i < ArraySize(FxNames); i++)
+      FxNames[i] = "";
    EventSetTimer(InpSeconds);
    return(INIT_SUCCEEDED);
   }
@@ -147,5 +158,37 @@ void OnTimer()
                                 TerminalInfoInteger(TERMINAL_CONNECTED) ? "true" : "false", AccountInfoString(ACCOUNT_SERVER),
                                 Names[0], off, (long)TimeGMT());
    Post("{\"gold\":" + RatesJson(Names[0], PERIOD_M1, 1, 200, off) + ",\"others\":{" + others + "},\"status\":" + status + "}");
+   SendFx(off);
+  }
+
+// candle M1 valas sejak penunjuk terakhir yang sudah terkirim (variabel global terminal "SniperFeedFx_<pair>", tahan restart;
+// hapus lewat F3 untuk kirim ulang), paling banyak 1 hari per pair per putaran: riwayat sejak InpFxFrom terkejar sedikit demi
+// sedikit tanpa menahan kiriman emas, lalu tiap putaran hanya candle baru
+void SendFx(long off)
+  {
+   datetime from0 = StringToTime(InpFxFrom);
+   for(int i = 0; i < ArraySize(FxBases); i++)
+     {
+      if(FxNames[i] == "")
+         FxNames[i] = FindSymbol(FxBases[i]);
+      if(FxNames[i] == "")
+         continue;
+      string gv = "SniperFeedFx_" + FxBases[i];
+      datetime p = GlobalVariableCheck(gv) ? (datetime)GlobalVariableGet(gv) : from0 - 60;
+      datetime last = iTime(FxNames[i], PERIOD_M1, 1);              // candle tertutup terakhir
+      if(last <= 0 || p >= last)
+         continue;
+      datetime first = (datetime)SeriesInfoInteger(FxNames[i], PERIOD_M1, SERIES_FIRSTDATE);
+      if(first > 0 && p < first - 60)
+         p = first - 60;                                            // riwayat di terminal tidak sejauh itu
+      datetime to = p + 86400 < last ? p + 86400 : last;
+      MqlRates r[];
+      int n = CopyRates(FxNames[i], PERIOD_M1, p + 60, to, r);
+      if(n < 0)
+         continue;                                                  // riwayat belum siap di terminal: coba lagi putaran berikutnya
+      if(n > 0 && !Post("{\"fx\":{\"" + FxBases[i] + "\":" + ToJson(r, n, SymbolInfoDouble(FxNames[i], SYMBOL_POINT), off) + "}}"))
+         return;
+      GlobalVariableSet(gv, (double)to);
+     }
   }
 //+------------------------------------------------------------------+

@@ -156,7 +156,7 @@ const BUKTI={'hijau1':['✓ Lakukan','p-up','riwayat akun +$4.960, untung tiap b
 
 // ---------- pasar & navigasi ----------
 let INSTS=[],INST=(()=>{try{return localStorage.getItem('inst')||'XAU'}catch(e){return 'XAU'}})();
-const ST_LABEL={LIVE:['LIVE','p-up'],RISET:['DIUJI','p-gold'],GUGUR:['GUGUR','p-down'],IDE:['SEGERA','p-q']};
+const ST_LABEL={LIVE:['LIVE','p-up'],RISET:['DIUJI','p-gold'],GUGUR:['GUGUR','p-down'],DATA:['DATA','p-q'],IDE:['SEGERA','p-q']};
 const curInst=()=>INSTS.find(x=>x.id===INST)||{id:'XAU',name:'Emas',code:'XAUUSD',status:'LIVE',cat:'Komoditas'};
 function drawMarket(){const x=curInst(),[l,c]=ST_LABEL[x.status]||['',''];
   $('#mktname1').textContent=`${x.name} · ${x.code}`;$('#mktname2').textContent=`${x.name} · ${x.code}`;
@@ -165,7 +165,7 @@ function openSheet(){const cats=[...new Set(INSTS.map(x=>x.cat))];
   $('#sheet').innerHTML=`<div class="row"><span style="font-size:20px;font-weight:800;letter-spacing:-.02em">Pilih pasar</span><button class="btn ghost" style="width:44px;padding:0;border-radius:50%" onclick="closeSheet()" aria-label="Tutup">${ic('x',18)}</button></div>`+
    cats.map(c=>`<div><div class="cat">${esc(String(c).toUpperCase())}</div>${INSTS.filter(x=>x.cat===c).map(x=>{const [l,k]=ST_LABEL[x.status]||['',''];
     return `<button class="mi ${x.id===INST?'on':''}" onclick="pickInst('${x.id}')"><span style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;${x.status==='IDE'?'color:var(--quiet)':''}">${esc(x.name)}</b><span class="lbl">${esc(x.code)}</span></span>
-     <span style="display:flex;align-items:center;gap:8px">${x.price!=null?`<b style="font-size:13px">${px(x.price)}</b>`:''}<span class="side-tag ${k}">${l}</span></span></button>`}).join('')}</div>`).join('')+
+     <span style="display:flex;align-items:center;gap:8px">${x.price!=null?`<b style="font-size:13px">${fmt(x.price,x.dig||2)}</b>`:''}<span class="side-tag ${k}">${l}</span></span></button>`}).join('')}</div>`).join('')+
    `<p class="note" style="margin:0">Hanya pasar <b class="up">LIVE</b> yang dijalankan bot. Pasar lain wajib lolos uji 2 tahun dulu.</p>`;
   $('#sheet').classList.add('on');$('#ov').classList.add('on');}
 function closeSheet(){$('#sheet').classList.remove('on');$('#ov').classList.remove('on');}
@@ -177,10 +177,10 @@ function drawNav(){const r0=route()[0],r=r0==='chart'?'hari':r0==='review'?'hasi
   $('#tabbar').innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k===r?'on':''}">${ic(k,22,k===r?'var(--gold)':'currentColor')}${t}</a>`).join('');}
 function stageCard(x){const steps=x.stages||[];
   return `<div class="card stack" style="max-width:640px"><div class="lbl">${esc(x.name)} · ${esc(x.code)} <span class="side-tag ${(ST_LABEL[x.status]||[])[1]}">${(ST_LABEL[x.status]||[])[0]}</span></div>
-   <div style="font-size:24px;font-weight:800">${x.status==='RISET'?'Sedang diuji':x.status==='GUGUR'?'Tidak lolos uji':'Segera hadir'}</div><p style="margin:0">${esc(x.note||'')}</p>
+   <div style="font-size:24px;font-weight:800">${x.status==='RISET'?'Sedang diuji':x.status==='GUGUR'?'Tidak lolos uji':x.status==='DATA'?'Data harga dikumpulkan':'Segera hadir'}</div><p style="margin:0">${esc(x.note||'')}</p>
    <div class="stack" style="gap:6px">${steps.map((t,i)=>`<div class="row" style="justify-content:flex-start;gap:10px">${i<x.stage?ic('check',18,'var(--up)',2.5):x.status==='GUGUR'&&i===x.stage?ic('x',18,'var(--down)',2.5):`<span style="width:18px;height:18px;border-radius:50%;border:2px solid ${i===x.stage?'var(--gold)':'var(--line)'}"></span>`}<span${i===x.stage?' style="font-weight:700"':''}>${esc(t)}</span></div>`).join('')}</div>
    ${x.next?`<p style="margin:0"><b>Langkah berikutnya:</b> ${esc(x.next)}</p>`:''}
-   <div class="note">${x.status==='GUGUR'?`${esc(x.name)} tidak dijalankan bot karena tidak lolos uji. Bisa diuji ulang bila biaya broker turun atau ada strategi baru.`:`Sinyal, chart, dan hasil khusus ${esc(x.name)} muncul setelah lolos backtest 2 tahun. Sebelum itu tidak ada order nyata.`}</div></div>`;}
+   <div class="note">${x.status==='GUGUR'?`${esc(x.name)} tidak dijalankan bot karena tidak lolos uji. Bisa diuji ulang bila biaya broker turun atau ada strategi baru.`:x.status==='DATA'?`Bot hanya trading pasar yang lolos uji. ${esc(x.name)} baru tahap mengumpulkan harga, jadi tidak ada sinyal dan order.`:`Sinyal, chart, dan hasil khusus ${esc(x.name)} muncul setelah lolos backtest 2 tahun. Sebelum itu tidak ada order nyata.`}</div></div>`;}
 
 const jamPanjang=()=>{const t=Date.now()/1000,n=wibD(t);return ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][n.getUTCDay()]+', '+n.getUTCDate()+' '+
   ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][n.getUTCMonth()]+' · '+hm(t)+' WIB'};
@@ -196,9 +196,10 @@ function drawBot(s,d){ST=s;const on=s.auto_trade,ea=s.ea,live=ea&&Date.now()/100
 let CHART_TF=60;
 async function drawChart(el,tf,openOrders){if(!el||!el.offsetParent)return;const d=await api(`/api/candles?tf=${tf}&n=${tf===1440?120:250}&inst=${curInst().id}`);if(!el.isConnected)return;el.innerHTML='';
   const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
-  const ch=LightweightCharts.createChart(el,{autoSize:true,localization:{locale:'id-ID',priceFormatter:p=>innerWidth<600?nm(p,0):px(p)},layout:{background:{color:'transparent'},textColor:v('--quiet'),fontFamily:'Plus Jakarta Sans'},
+  const dig=curInst().dig;
+  const ch=LightweightCharts.createChart(el,{autoSize:true,localization:{locale:'id-ID',priceFormatter:p=>dig?fmt(p,dig):innerWidth<600?nm(p,0):px(p)},layout:{background:{color:'transparent'},textColor:v('--quiet'),fontFamily:'Plus Jakarta Sans'},
     grid:{vertLines:{visible:false},horzLines:{color:v('--line2')}},rightPriceScale:{borderVisible:false},timeScale:{timeVisible:true,borderVisible:false}});
-  const s=ch.addCandlestickSeries({upColor:v('--up-bar'),downColor:v('--down-bar'),borderVisible:false,wickUpColor:v('--up-bar'),wickDownColor:v('--down-bar')});s.setData(d.bars);
+  const s=ch.addCandlestickSeries({upColor:v('--up-bar'),downColor:v('--down-bar'),borderVisible:false,wickUpColor:v('--up-bar'),wickDownColor:v('--down-bar'),...(dig?{priceFormat:{type:'price',precision:dig,minMove:10**-dig}}:{})});s.setData(d.bars);
   (d.levels||[]).forEach(l=>s.createPriceLine({price:l.price,color:v('--quiet'),lineStyle:3,lineWidth:1,axisLabelVisible:false,title:l.kind}));
   (openOrders||[]).forEach(o=>s.createPriceLine({price:o.open_px,color:o.side>0?v('--up-bar'):v('--down-bar'),lineStyle:2,lineWidth:1,title:nama(o.kind)}));
   const tfs=tf*60,mk=d.signals.map(x=>({time:Math.floor((x.t_entry*60+25200)/tfs)*tfs,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?v('--up-bar'):v('--down-bar'),shape:x.side>0?'arrowUp':'arrowDown',text:KODE[x.kind]||x.kind}));

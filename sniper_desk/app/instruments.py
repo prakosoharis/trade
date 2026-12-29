@@ -1,9 +1,15 @@
 # Daftar instrumen Sniper Desk. Menambah instrumen = menambah satu baris di INSTRUMENTS (cat = salah satu CATS).
-# status: LIVE (mesin sinyal + order jalan), RISET (sedang diuji backtest), GUGUR (sudah diuji, tidak lolos), IDE (belum mulai).
+# status: LIVE (mesin sinyal + order jalan), RISET (sedang diuji backtest), GUGUR (sudah diuji, tidak lolos), DATA (harga broker
+# dikumpulkan, belum diuji), IDE (belum mulai).
 # stage: jumlah tahap di STAGES yang sudah selesai. Order nyata hanya untuk LIVE (lolos backtest 2 tahun).
 from . import db
 
-CATS = ['Komoditas', 'Kripto', 'Indeks', 'Saham', 'ETF']   # urutan kelompok di tampilan
+CATS = ['Komoditas', 'Valas', 'Kripto', 'Indeks', 'Saham', 'ETF']   # urutan kelompok di tampilan
+
+# valas: candle M1 broker dari EA SniperFeedWeb v1.13 (riwayat sejak Jul 2025), dipakai menguji sinyal channel Telegram;
+# belum ada strategi bot yang diuji di valas. dig = jumlah desimal harga.
+FX = {'EURUSD': ('EUR/USD', 5), 'EURJPY': ('EUR/JPY', 3), 'USDJPY': ('USD/JPY', 3), 'AUDJPY': ('AUD/JPY', 3),
+      'GBPUSD': ('GBP/USD', 5), 'GBPJPY': ('GBP/JPY', 3), 'EURGBP': ('EUR/GBP', 5)}
 STAGES = ['Data harga 2 tahun', 'Backtest strategi', 'Lolos uji (untung 2024–2025 dan 2026, di atas acak)', 'Live di aplikasi']
 
 INSTRUMENTS = [
@@ -55,6 +61,13 @@ INSTRUMENTS = [
              {"kind": "ASIA", "n": 2895, "menang": 33, "sen": -2456, "tanpa_biaya": 1886, "thn": "1/12", "tanpa10": -4920, "impas": 0.013},
              {"kind": "NAKED", "n": 4154, "menang": 35, "sen": -4760, "tanpa_biaya": 1471, "thn": "1/12", "tanpa10": -7851, "impas": 0.007},
              {"kind": "MA", "n": 5525, "menang": 27, "sen": -7740, "tanpa_biaya": 548, "thn": "1/12", "tanpa10": -12898, "impas": 0.002}]),
+] + [
+    dict(id=k, cat='Valas', name=nama, code=k, status='DATA', stage=0, dig=dig, chart=k, chart_tf='M1',
+         note='Harga per menit dari broker (E-Global) dikumpulkan sejak Juli 2025 untuk menguji sinyal channel Telegram. '
+              'Belum ada strategi bot yang diuji di pasangan mata uang ini, jadi tidak ada sinyal dan order.',
+         chart_note='Harga per menit dari MT5 broker lewat EA harga. Tanpa sinyal bot.')
+    for k, (nama, dig) in FX.items()
+] + [
     dict(id='NAS', cat='Indeks', name='Nasdaq 100', code='NAS100', status='IDE', stage=0,
          note='Biasanya ada di MT5 broker CFD; jalurnya sama dengan Bitcoin.'),
     dict(id='OIL', cat='Komoditas', name='Minyak WTI', code='USOIL', status='IDE', stage=0,

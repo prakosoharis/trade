@@ -331,7 +331,8 @@ def strategies():
 
 @app.post('/api/feed')
 def feed(body: dict = Body(default={})):
-    """Candle tertutup dari EA SniperFeedWeb. Waktu dalam detik UTC: gold = M1 emas, others = H1 pasar lain."""
+    """Candle tertutup dari EA SniperFeedWeb. Waktu dalam detik UTC: gold = M1 emas, others = H1 pasar lain, fx = M1 valas."""
+    from .instruments import FX
     from .sources.mt5file import OTHERS
     from .sources.replay import server_to_utc
     # EA mengurangi selisih jam server SAAT INI dari semua candle; candle musim panas Eropa jadi meleset 1 jam.
@@ -349,6 +350,9 @@ def feed(body: dict = Body(default={})):
         sym = OTHERS.get(base + '_H1')
         if sym and xs:
             db.put_candles(sym, 'H1', rows(xs))
+    for base, xs in (body.get('fx') or {}).items():
+        if base in FX and xs:
+            db.put_candles(base, 'M1', rows(xs))
     if body.get('status'):
         db.kv_set('mt5', dict(body['status'], received=int(time.time())))
     return dict(ok=True, gold=n)
