@@ -6,7 +6,7 @@
 //| "Allow WebRequest for listed URL" dan tambahkan alamat server.   |
 //+------------------------------------------------------------------+
 #property copyright   "Sniper XAU Desk"
-#property version     "1.13"
+#property version     "1.14"
 #property description "Pengirim harga untuk Sniper XAU Desk. Tidak pernah menempatkan order."
 
 input string InpUrl      = "https://trade.deluwang.my.id/api/feed"; // alamat penerima di server
@@ -22,6 +22,7 @@ bool   HistDone = false;
 // valas M1 (untuk uji sinyal & tampilan Valas di aplikasi); riwayat Max bars in chart di MT5 harus cukup (Unlimited)
 string FxBases[] = {"EURUSD", "EURJPY", "USDJPY", "AUDJPY", "GBPUSD", "GBPJPY", "EURGBP"};
 string FxNames[];
+int    FxWait[];                               // berapa putaran sebuah pair menunggu riwayat MT5 selesai diunduh
 
 string FindSymbol(const string base)
   {
@@ -94,8 +95,12 @@ int OnInit()
    for(int i = 0; i < ArraySize(Names); i++)
       Names[i] = "";                             // isi baru ArrayResize = NULL (bukan ""), dan NULL dibaca MT5 sebagai simbol chart
    ArrayResize(FxNames, ArraySize(FxBases));
+   ArrayResize(FxWait, ArraySize(FxBases));
    for(int i = 0; i < ArraySize(FxNames); i++)
+     {
       FxNames[i] = "";
+      FxWait[i] = 0;
+     }
    EventSetTimer(InpSeconds);
    return(INIT_SUCCEEDED);
   }
@@ -161,9 +166,11 @@ void OnTimer()
    SendFx(off);
   }
 
-// candle M1 valas sejak penunjuk terakhir yang sudah terkirim (variabel global terminal "SniperFeedFx_<pair>", tahan restart;
+// candle M1 valas sejak penunjuk terakhir yang sudah terkirim (variabel global terminal "SniperFeedFx2_<pair>", tahan restart;
 // hapus lewat F3 untuk kirim ulang), paling banyak 1 hari per pair per putaran: riwayat sejak InpFxFrom terkejar sedikit demi
-// sedikit tanpa menahan kiriman emas, lalu tiap putaran hanya candle baru
+// sedikit tanpa menahan kiriman emas, lalu tiap putaran hanya candle baru. Penunjuk hanya maju bila riwayat MT5 untuk rentang itu
+// sudah ada; bila MT5 tidak punya riwayat sejauh itu (Max bars in chart terlalu kecil), sesudah ±5 menit menunggu penunjuk
+// melompat ke candle tertua yang ada dan EA menulis peringatan.
 void SendFx(long off)
   {
    datetime from0 = StringToTime(InpFxFrom);
@@ -173,22 +180,41 @@ void SendFx(long off)
          FxNames[i] = FindSymbol(FxBases[i]);
       if(FxNames[i] == "")
          continue;
-      string gv = "SniperFeedFx_" + FxBases[i];
+      string sym = FxNames[i], gv = "SniperFeedFx2_" + FxBases[i];
       datetime p = GlobalVariableCheck(gv) ? (datetime)GlobalVariableGet(gv) : from0 - 60;
-      datetime last = iTime(FxNames[i], PERIOD_M1, 1);              // candle tertutup terakhir
+      datetime last = iTime(sym, PERIOD_M1, 1);                     // candle tertutup terakhir
       if(last <= 0 || p >= last)
          continue;
-      datetime first = (datetime)SeriesInfoInteger(FxNames[i], PERIOD_M1, SERIES_FIRSTDATE);
-      if(first > 0 && p < first - 60)
-         p = first - 60;                                            // riwayat di terminal tidak sejauh itu
       datetime to = p + 86400 < last ? p + 86400 : last;
       MqlRates r[];
-      int n = CopyRates(FxNames[i], PERIOD_M1, p + 60, to, r);
-      if(n < 0)
-         continue;                                                  // riwayat belum siap di terminal: coba lagi putaran berikutnya
-      if(n > 0 && !Post("{\"fx\":{\"" + FxBases[i] + "\":" + ToJson(r, n, SymbolInfoDouble(FxNames[i], SYMBOL_POINT), off) + "}}"))
+      int n = CopyRates(sym, PERIOD_M1, p + 60, to, r);              // juga memicu MT5 mengunduh riwayat yang belum ada
+      datetime first = (datetime)SeriesInfoInteger(sym, PERIOD_M1, SERIES_FIRSTDATE);
+      bool ready = n >= 0 && SeriesInfoInteger(sym, PERIOD_M1, SERIES_SYNCHRONIZED) && first > 0 && first <= p + 60;
+      if(!ready)
+        {
+         if(++FxWait[i] < 30)
+            continue;                                                 // riwayat belum siap: coba lagi putaran berikutnya
+         if(first > p + 60)
+           {
+            Print("SniperFeedWeb: riwayat M1 ", sym, " di MT5 hanya ada sejak ", TimeToString(first),
+                  " (Tools > Options > Charts > Max bars in chart = Unlimited lalu restart MT5 untuk riwayat lebih panjang)");
+            GlobalVariableSet(gv, (double)(first - 60));
+           }
+         FxWait[i] = 0;
+         continue;
+        }
+      FxWait[i] = 0;
+      // hanya candle di dalam rentang yang diminta
+      MqlRates k[];
+      int m = 0;
+      ArrayResize(k, n);
+      for(int j = 0; j < n; j++)
+         if(r[j].time > p && r[j].time <= to)
+            k[m++] = r[j];
+      if(m > 0 && !Post("{\"fx\":{\"" + FxBases[i] + "\":" + ToJson(k, m, SymbolInfoDouble(sym, SYMBOL_POINT), off) + "}}"))
          return;
       GlobalVariableSet(gv, (double)to);
      }
   }
+
 //+------------------------------------------------------------------+
