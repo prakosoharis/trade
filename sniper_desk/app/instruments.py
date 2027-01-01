@@ -14,7 +14,7 @@ STAGES = ['Data harga 2 tahun', 'Backtest strategi', 'Lolos uji (untung 2024–2
 
 INSTRUMENTS = [
     dict(id='XAU', cat='Komoditas', name='Emas', code='XAUUSD', status='LIVE', stage=4, symbol='GOLDi',
-         note='13 strategi aktif (diuji 2015–2026); order otomatis 0,01 lot di akun cent E-Global.'),
+         note='14 strategi aktif (diuji 2015–2026); order otomatis 0,01 lot di akun cent E-Global.'),
     dict(id='BTC', cat='Kripto', name='Bitcoin', code='BTCUSDT', status='RISET', stage=3,
          note='Diuji 28 Des 2026 di Binance futures USDT-M (data resmi per menit Jan 2020–Des 2026, fee order pasar 0,05% sekali jalan + funding). '
               'Dari 12 strategi bot, hanya Tren EMA 4 jam yang lolos (tipis): +$82 per 0,001 BTC dalam 7 tahun, untung 5 dari 7 tahun. '

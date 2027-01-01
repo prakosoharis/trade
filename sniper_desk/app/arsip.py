@@ -9,6 +9,13 @@ HIST12 = 'Emas per menit HistData 2015–Mar 2024 + harga broker sesudahnya'
 
 ARSIP = [
     # ---------------- DIPAKAI ----------------
+    dict(name='Tembus high kemarin cepat · tiruan sinyal TM VIP', kategori='Sinyal luar', status='dipakai', tanggal='1 Jan 2027', kind='TM',
+         apa='Strategi di balik sinyal emas channel Telegram "TRADER MINORITAS - VIP": candle 1 menit pertama yang tutup di atas high kemarin → beli '
+             'di menit berikutnya, SL 0,2%, TP 0,6%, tanpa batas jam (ditutup sebelum libur akhir pekan); tembusan 04:00–06:59 WIB dilewati.',
+         hasil='12 tahun (mesin bot): +629 sen per 0,01 lot, untung 9 dari 12 tahun, turun terdalam 146 sen, tanpa 10 terbaik +344 sen. '
+               'Bersama P1 +2.598 sen (P1 saja +1.968), turun terdalam 408 vs 381. Sisi jual −91R dan bitcoin (0 dari 7 tahun) gugur.',
+         alasan='Lolos uji 12 tahun dan hampir tidak memperdalam turun terdalam akun. Diambil Haris 1 Jan 2027; order otomatis 0,01 lot, batas telat 30 menit.',
+         data=HIST12),
     dict(name='Gap Senin · Weekend gap follow (MQL5)', kategori='Waktu / sesi', status='dipakai', tanggal='19 Des 2026', kind='GAP',
          apa='Senin 06:05 WIB ikut arah gap akhir pekan; SL 3× ATR 14 candle 1 jam; tutup Selasa 01:00 WIB.',
          hasil='12 tahun (mesin bot): +1.522 sen, untung 8 dari 12 tahun; biaya ×2 tetap untung; selalu-beli Senin −197 sen, lawan arah gap −1.615 sen.',

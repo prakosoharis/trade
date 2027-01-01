@@ -141,16 +141,28 @@ STRATEGIES = [
          kapan='12 tahun (mesin bot): +1.915 sen per 0,01 lot, untung 9 dari 12 tahun, turun terdalam hanya 222 sen. Beli +1.574, jual +341 sen; '
                'tanpa 10 trade terbaik tetap +809 sen. Jarang rugi bersamaan dengan strategi lain.',
          catatan='Menang hanya ±25% trade: kalah beruntun 20 kali itu normal. Telat masuk menggerus untung (telat 60 menit hilang ±60%).'),
+    dict(kind='TM', name='Tembus high kemarin cepat', tag='PDH breakout M1, SL/TP persen tetap (tiruan sinyal TM VIP)',
+         istilah='Previous Day High (PDH) breakout di candle 1 menit dengan SL/TP persen tetap (fixed % stop & target, RR 1:3). '
+                 'Hasil bedah 1.480 sinyal channel Telegram "TRADER MINORITAS - VIP" (30 Des 2026): sinyal emasnya tembusan high/low hari itu '
+                 'dengan SL ±0,2% dan TP ±0,6% dari harga. Tiruan sisi beli lolos uji 12 tahun; sisi jual dan bitcoin gugur.',
+         gaya='Intraday (biasanya selesai ±2 jam)', chart='M1 + high kemarin', arah='Beli',
+         bayangkan='Sama seperti P1 melompati pagar harga tertinggi kemarin, tapi masuk di menit pertama lompatan dan langsung pasang target tetap.',
+         masuk='Candle 1 menit pertama hari ini yang tutup di atas harga tertinggi kemarin: beli di menit berikutnya. Sekali sehari. '
+               'Tembusan pukul 04:00–06:59 WIB dilewati.',
+         sl='0,2% di bawah harga masuk (±$7 di harga 3.600).', keluar='TP 0,6% (3× SL, ±$22). Tanpa batas jam; ditutup sebelum pasar libur akhir pekan.',
+         kapan='12 tahun (mesin bot): +629 sen per 0,01 lot, untung 9 dari 12 tahun, turun terdalam 146 sen; tanpa 10 trade terbaik tetap +344 sen.',
+         catatan='Menang hanya ±30% trade: kena SL 2–3 kali lalu sekali TP itu normal. Peka terhadap telat masuk: telat 15 menit memangkas untung hampir separuh. '
+                 'Hari yang sama dengan P1 di ±2 dari 3 hari, masuknya ±12 menit lebih cepat.'),
 ]
 BY_KIND = {s['kind']: s for s in STRATEGIES}          # termasuk yang gugur: label riwayat sinyal & order lama tetap terbaca
 # Batas telat order (menit sesudah jam masuk sinyal). 22 Des 2026: 30 -> 60 menit; uji 2015-2026 per strategi: masuk telat 60 menit
 # tetap untung rata-rata di semua strategi, jadi lebih baik daripada sinyal dibuang (mesin_uji/out/uji_telat_per.txt).
 LATE = {'POLA GANDA': 120, 'SMT': 120, 'T1': 180, 'P1': 60, 'B1': 60, 'ASIA': 60, 'PAGI7': 60, 'H4': 60, 'NAKED': 60, 'TAPS': 60,
-        'EMA4': 60, 'MA': 60, 'GAP': 60, 'LEVEL': 60}
+        'EMA4': 60, 'MA': 60, 'GAP': 60, 'LEVEL': 60, 'TM': 30}   # TM: uji telat 30 mnt masih untung, lebih dari itu belum diuji
 GUGUR = {'SMT'}                                        # 16 Des 2026: uji 2015-2026 -57,3R, untung 1 dari 12 tahun -> sinyal & order dihentikan
 AKTIF = [s for s in STRATEGIES if s['kind'] not in GUGUR]
 MULAI = {'ASIA': 29957340, 'PAGI7': 29957340, 'H4': 29960220, 'NAKED': 29963100, 'TAPS': 29963100, 'EMA4': 29965770, 'MA': 29963100, 'GAP': 29963100,
-         'B1': 29965770, 'LEVEL': 29965770, 'T1': 29965770}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/MA/GAP 21 Des 2026 00:00 WIB; LEVEL 22 Des 20:30 WIB;
+         'B1': 29965770, 'LEVEL': 29965770, 'T1': 29965770, 'TM': 29980090}   # live sejak (menit UTC): ASIA/PAGI7 17 Des, H4 19 Des, NAKED/TAPS/MA/GAP 21 Des 2026 00:00 WIB; LEVEL 22 Des 20:30 WIB; TM 1 Jan 2027 19:10 WIB;
 # T1 dari data 2 tahun (dulu jendela 80 hari = 57 hari dagang, T1 tidak pernah bisa muncul) 22 Des 20:30 WIB;
 # B1 & EMA4 dengan saringan arah besar 22 Des 20:30 WIB (sinyal lama yang baru muncul karena aturan berubah = riwayat, bukan order); sinyal sebelumnya = riwayat
 AKTIF_KINDS = [s['kind'] for s in AKTIF]
@@ -170,6 +182,7 @@ UJI12 = {
     'MA': dict(n=5420, total=3972, awal=35, akhir=3937, thn=8, thn_n=12, dd=662),
     'GAP': dict(n=545, total=1522, awal=7, akhir=1515, thn=8, thn_n=12, dd=396),
     'LEVEL': dict(n=1463, total=1815, awal=570, akhir=1245, thn=9, thn_n=12, dd=222),
+    'TM': dict(n=1422, total=629, awal=240, akhir=389, thn=9, thn_n=12, dd=146),   # 1 Jan 2027, mesin_uji/scripts/bot12_tm.py
 }
 
 
@@ -290,4 +303,13 @@ UMUM = {
            'Contoh: candle tutup $8 di atas level → SL sekitar $8 di bawah harga beli.',
         tp='Tanpa TP. Yang menang hanya sekitar 1 dari 4 trade, tapi yang menang biasanya jauh lebih besar dari ruginya.',
         tutup='24 jam sesudah masuk, 15 menit sebelum rilis besar AS berikutnya, atau kena SL.'),
+    'TM': dict(
+        ide='Sama seperti P1: begitu harga naik melewati harga tertinggi kemarin, pembeli sedang kuat. Bedanya, masuk di menit pertama tembusan '
+            'dan langsung memasang target tetap 3× risiko. Aturan ini hasil bedah sinyal emas channel Telegram Trader Minoritas VIP.',
+        masuk='Hari dagang mulai 05:00 WIB (Mar–Nov) atau 06:00 WIB (Nov–Mar). BELI begitu candle 1 menit tutup di atas high kemarin untuk pertama kali '
+              'hari itu (menit sebelumnya masih di bawah), masuk di menit berikutnya. Sekali sehari, hanya beli. Tembusan pukul 04:00–06:59 WIB dilewati '
+              '(pencarian lanjut ke tembusan berikutnya). Posisi kemarin yang belum selesai tidak menghalangi.',
+        sl='0,2% di bawah harga beli. Contoh: beli di 3.600 → SL $7,20 di bawahnya (3.592,80).',
+        tp='0,6% di atas harga beli (3× SL). Pada contoh tadi: TP $21,60 di atasnya (3.621,60).',
+        tutup='Kena SL atau TP. Tanpa batas jam; posisi yang masih terbuka ditutup sebelum pasar libur akhir pekan. Separuh posisi selesai dalam ±2 jam.'),
 }

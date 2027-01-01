@@ -33,6 +33,7 @@ PROOF = {
     ('GAP', 'semua'): '12 tahun (2015–2026, mesin bot): +1.522 sen per 0,01 lot, untung 8 dari 12 tahun; lawan arah gap rugi besar',
     ('PAGI7', 'semua'): '12 tahun (2015–2026, mesin bot): +56,1× risiko, untung 9 dari 12 tahun; kuat saat emas liar',
     ('LEVEL', 'semua'): '12 tahun (2015–2026, mesin bot): +1.915 sen per 0,01 lot, untung 9 dari 12 tahun, menang 25%, turun terdalam 222 sen',
+    ('TM', 'semua'): '12 tahun (2015–2026, mesin bot): +629 sen per 0,01 lot, untung 9 dari 12 tahun, menang 30%, turun terdalam 146 sen',
 }
 TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam',
           'P1': 'SL 0,5× gerak harian, tanpa TP, tutup 24 jam', 'B1': 'hanya saat arah besar naik; SL 0,5× gerak harian, tanpa TP, tutup 08:00 NY (20:00 WIB)',
@@ -45,7 +46,8 @@ TICKET = {'POLA GANDA': 'SL 1,5× ukuran H1, TP 3× SL, tutup 12 jam', 'SMT': 'S
           'EMA4': 'hanya searah arah besar; SL 3× gerak 4 jam (ATR 14), TP 4× gerak 4 jam, tanpa batas waktu (ditahan lewat akhir pekan)',
           'MA': 'SL darurat 2× gerak harian 20 hari, tanpa TP, ditutup saat MA 20 memotong balik MA 60 (ditahan lewat akhir pekan)',
           'GAP': 'SL 3× gerak rata-rata candle 1 jam, tanpa TP, tutup Selasa 01:00 WIB',
-          'LEVEL': 'SL 0,75× jarak ke balik level (± 0,25 gerak 1 jam), tanpa TP, tutup 24 jam atau 15 menit sebelum rilis besar AS'}
+          'LEVEL': 'SL 0,75× jarak ke balik level (± 0,25 gerak 1 jam), tanpa TP, tutup 24 jam atau 15 menit sebelum rilis besar AS',
+          'TM': 'SL 0,2% harga masuk, TP 3× SL (0,6%), tanpa batas jam, ditutup sebelum pasar libur akhir pekan'}
 
 
 def px(v):
@@ -120,6 +122,22 @@ def detect(m, silver=None):
                           f'{wib_s((T[jj] // 15) * 15, "%H:%M")} tutup {px(C[jj])} di atasnya'))
         res = m.sim(e, 1, O[e], 0.5 * a, T[e] + 1440)
         busy_t = res['exit_t'] or (T[e] + 1440)
+    # TM (tiruan sinyal channel Telegram "TRADER MINORITAS - VIP", 30 Des 2026, mesin_uji/scripts/tm_tiru_uji.py + tm_rancang.py):
+    # candle M1 pertama hari dagang yang tutup di atas high kemarin (menit sebelumnya masih di bawah/sama) -> beli di menit berikutnya.
+    # Tembusan pukul 04:00-06:59 WIB dilewati (pencarian lanjut). SL 0,2% harga masuk, TP 3x SL; tanpa batas jam, ditutup sebelum
+    # pasar libur akhir pekan (5 hari hanya pengaman). Tidak dibatasi satu posisi: posisi kemarin boleh masih terbuka.
+    for k in range(1, len(m.days)):
+        x = m.days[k]; pdh = m.days[k - 1]['h']
+        for i in range(x['a'] + 1, min(x['z'] + 1, m.N - 1)):
+            if not C[i] > pdh >= C[i - 1]:
+                continue
+            if (T[i] // 60 + 7) % 24 in (4, 5, 6):
+                continue
+            e = i + 1
+            if T[e] - T[i] <= 360:
+                S.append(dict(kind='TM', side=1, e=e, t_signal=T[i] + 1, s=0.002 * O[e], tp=3.0, tend=T[e] + 7200,
+                              why=f'candle 1 menit {wib_s(T[i], "%H:%M")} WIB tutup {px(C[i])}, pertama kali hari ini di atas high kemarin {px(pdh)}'))
+            break
     # B1: beli 18:05 NY tiap hari dagang
     for k in range(15, len(m.days)):
         x = m.days[k]
@@ -577,7 +595,7 @@ def classify(m, s):
         s['late'] = f'jangan masuk bila harga sudah {"di atas" if side > 0 else "di bawah"} {px(s["entry"] + side * s["s"] / 3)}'
     elif kind == 'T1':
         s['late'] = 'masuk paling lambat saat candle harian berikutnya dibuka'
-    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4', 'MA', 'GAP', 'LEVEL'):
+    elif kind in ('ASIA', 'PAGI7', 'H4', 'NAKED', 'TAPS', 'EMA4', 'MA', 'GAP', 'LEVEL', 'TM'):
         s['late'] = f'jangan masuk bila harga sudah lewat SL {px(s["sl"])}; paling lambat {wib_s(s["t_entry"] + LATE.get(kind, 60), "%H:%M")} WIB'
     else:
         s['late'] = f'masuk paling lambat {wib_s(s["t_entry"] + LATE.get(kind, 60), "%H:%M")} WIB'
